@@ -101,3 +101,20 @@ def test_legend_item_basics():
 
     legend.clear()
     assert legend.items == []
+
+
+def test_legend_label_updates_when_item_name_changes():
+    plot = pg.PlotWidget()
+    legend = plot.addLegend()
+    curve = plot.plot([1, 2], [3, 4], name="before")
+
+    assert legend.items[0][1].text == "before"
+
+    curve.setData([1, 2], [4, 3], name="after")
+
+    assert legend.items[0][1].text == "after"
+
+    # Removing the item must stop further label updates.
+    legend.removeItem(curve)
+    curve.setData([1, 2], [3, 4], name="ignored")
+    assert len(legend.items) == 0
