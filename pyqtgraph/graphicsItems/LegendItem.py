@@ -215,8 +215,22 @@ class LegendItem(GraphicsWidgetAnchor, GraphicsWidget):
         sample.sigClicked.connect(self.sigSampleClicked)
 
         self.items.append((sample, label))
+        if hasattr(item, 'sigPlotChanged'):
+            item.sigPlotChanged.connect(self._updateLabel)
         self._addItemToLayout(sample, label)
         self.updateSize()
+
+    def _updateLabel(self, item):
+        """Keep legend text in sync with a plot item's current name."""
+        for sample, label in self.items:
+            if sample.item is item:
+                if not hasattr(item, 'name'):
+                    break
+                name = item.name() or ''
+                if label.text != name:
+                    label.setText(name)
+                    self.updateSize()
+                break
 
     def _addItemToLayout(self, sample, label):
         col = self.layout_.columnCount()
@@ -288,6 +302,11 @@ class LegendItem(GraphicsWidgetAnchor, GraphicsWidget):
             if sample.item is item or label.text == item:
                 self.items.remove((sample, label))  # remove from itemlist
                 self._removeItemFromLayout(sample, label)
+                if hasattr(sample.item, 'sigPlotChanged'):
+                    try:
+                        sample.item.sigPlotChanged.disconnect(self._updateLabel)
+                    except (RuntimeError, TypeError):
+                        pass
                 self.updateSize()  # redraw box
                 return  # return after first match
 
@@ -295,6 +314,11 @@ class LegendItem(GraphicsWidgetAnchor, GraphicsWidget):
         """Remove all items from the legend."""
         for sample, label in self.items:
             self._removeItemFromLayout(sample, label)
+            if hasattr(sample.item, 'sigPlotChanged'):
+                try:
+                    sample.item.sigPlotChanged.disconnect(self._updateLabel)
+                except (RuntimeError, TypeError):
+                    pass
 
         self.items = []
         self.updateSize()
