@@ -447,6 +447,10 @@ class TargetLabel(TextItem):
     def mouseClickEvent(self, ev):
         return self.parentItem().mouseClickEvent(ev)
 
+    def hoverEvent(self, ev):
+        if self.target.movable and not ev.isExit():
+            ev.acceptDrags(QtCore.Qt.MouseButton.LeftButton)
+
     def mouseDragEvent(self, ev):
         targetItem = self.parentItem()
         if not targetItem.movable or ev.button() != QtCore.Qt.MouseButton.LeftButton:
@@ -464,4 +468,4 @@ class TargetLabel(TextItem):
 
         if ev.isFinish():
             targetItem.moving = False
-            targetItem.sigPositionChangeFinished.emit(self)
+            targetItem.sigPositionChangeFinished.emit(targetItem)
