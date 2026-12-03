@@ -13,6 +13,7 @@ from ..Qt import QtCore, QtGui, QtWidgets
 from .GraphicsObject import GraphicsObject
 from .PlotCurveItem import PlotCurveItem
 from .ScatterPlotItem import ScatterPlotItem
+from .ViewBox import ViewBox
 
 __all__ = ['PlotDataItem']
 
@@ -1556,7 +1557,7 @@ class PlotDataItem(GraphicsObject):
 
         connect = self.opts['connect'] if isinstance(self.opts['connect'], np.ndarray) else None
         if self.opts['clipToView']:
-            if view is None or view.autoRangeEnabled()[0]:
+            if not isinstance(view, ViewBox) or view.autoRangeEnabled()[0]:
                 pass  # no ViewBox to clip to, or view will autoscale to data range.
             else:
                 # clip-to-view always presumes that x-values are in increasing order

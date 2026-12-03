@@ -253,3 +253,20 @@ def test_dataBounds_curve_and_scatter():
     assert item.dataBounds(0)[1] == 10
 
     w.close()
+
+def test_clip_to_view_before_adding_to_plot_widget(monkeypatch):
+    errors = []
+    monkeypatch.setattr("sys.excepthook", lambda _, exc, __: errors.append(exc))
+    widget = pg.PlotWidget()
+    widget.getPlotItem().setClipToView(True)
+    x = np.arange(20)
+    item = pg.PlotDataItem(x=x, y=x, clipToView=True)
+    widget.addItem(item)
+    widget.show()
+    pg.mkQApp().processEvents()
+    assert not errors
+    np.testing.assert_array_equal(item.getData()[0], x)
+
+    widget.setXRange(8, 12, padding=0)
+    np.testing.assert_array_equal(item.getData()[0], np.arange(7, 13))
+    widget.close()
