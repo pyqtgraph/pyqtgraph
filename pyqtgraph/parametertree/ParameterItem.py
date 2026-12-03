@@ -163,19 +163,30 @@ class ParameterItem(QtWidgets.QTreeWidgetItem):
         self.param.registerItem(self)  ## let parameter know this item is connected to it (for debugging)
         self.depth = depth
         
-        param.sigValueChanged.connect(self.valueChanged)
-        param.sigChildAdded.connect(self.childAdded)
-        param.sigChildRemoved.connect(self.childRemoved)
-        param.sigNameChanged.connect(self.nameChanged)
-        param.sigLimitsChanged.connect(self.limitsChanged)
-        param.sigDefaultChanged.connect(self.defaultChanged)
-        param.sigOptionsChanged.connect(self.optsChanged)
-        param.sigParentChanged.connect(self.parentChanged)
-        
+        for signal, slot in self._parameterSignals():
+            signal.connect(slot)
+
         self.updateFlags()
 
         ## flag used internally during name editing
         self.ignoreNameColumnChange = False
+
+    def _parameterSignals(self):
+        return (
+            (self.param.sigValueChanged, self.valueChanged),
+            (self.param.sigChildAdded, self.childAdded),
+            (self.param.sigChildRemoved, self.childRemoved),
+            (self.param.sigNameChanged, self.nameChanged),
+            (self.param.sigLimitsChanged, self.limitsChanged),
+            (self.param.sigDefaultChanged, self.defaultChanged),
+            (self.param.sigOptionsChanged, self.optsChanged),
+            (self.param.sigParentChanged, self.parentChanged),
+        )
+
+    def _disconnectParameter(self):
+        for signal, slot in self._parameterSignals():
+            signal.disconnect(slot)
+        self.param.items.pop(self, None)
 
     def updateFlags(self):
         ## called when Parameter opts changed
