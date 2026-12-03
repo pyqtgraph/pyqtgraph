@@ -83,26 +83,9 @@ class ParameterTree(TreeWidget):
         """
         # Qt deletes the editor widgets when the items leave the tree.
         # Disconnect first so a reused Parameter cannot update an old editor.
-        iterator = QtWidgets.QTreeWidgetItemIterator(self)
-        while (item := iterator.value()) is not None:
-            if isinstance(item, ParameterItem):
-                item._disconnectParameter()
-            iterator += 1
-        self.invisibleRootItem().takeChildren()
-            
-    def focusNext(self, item, forward=True):
-        """Give input focus to the next (or previous) item after *item*
-        """
-        while True:
-            parent = item.parent()
-            if parent is None:
-                return
-            nextItem = self.nextFocusableChild(parent, item, forward=forward)
-            if nextItem is not None:
-                nextItem.setFocus()
-                self.setCurrentItem(nextItem)
-                return
-            item = parent
+        root = self.invisibleRootItem()
+        ParameterItem._disconnectParameterSubtree(root)
+        root.takeChildren()
 
     def focusPrevious(self, item):
         self.focusNext(item, forward=False)

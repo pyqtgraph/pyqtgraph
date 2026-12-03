@@ -136,7 +136,8 @@ class WidgetParameterItem(ParameterItem):
             finally:
                 if self.widget.sigChanged is not None:
                     self.widget.sigChanged.connect(self.widgetValueChanged)
-                self.param.sigValueChanged.connect(self.valueChanged)
+                if self in self.param.items:
+                    self.param.sigValueChanged.connect(self.valueChanged)
         self.updateDisplayLabel()  ## always make sure label is updated, even if values match!
         self.updateCtrlButton()
 

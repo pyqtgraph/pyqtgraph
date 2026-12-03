@@ -1,6 +1,6 @@
 import warnings
 
-from .. import icons
+from .. import functions as fn, icons
 from ..Qt import QtCore, QtGui, QtWidgets
 
 translate = QtCore.QCoreApplication.translate
@@ -183,10 +183,21 @@ class ParameterItem(QtWidgets.QTreeWidgetItem):
             (self.param.sigParentChanged, self.parentChanged),
         )
 
+    @staticmethod
+    def _disconnectParameterSubtree(root):
+        items = [root]
+        while items:
+            item = items.pop()
+            items.extend(item.child(i) for i in range(item.childCount()))
+            if isinstance(item, ParameterItem):
+                item._disconnectParameter()
+
     def _disconnectParameter(self):
+        if self not in self.param.items:
+            return
+        del self.param.items[self]
         for signal, slot in self._parameterSignals():
-            signal.disconnect(slot)
-        self.param.items.pop(self, None)
+            fn.disconnect(signal, slot)
 
     def updateFlags(self):
         ## called when Parameter opts changed
@@ -246,7 +257,8 @@ class ParameterItem(QtWidgets.QTreeWidgetItem):
     def childRemoved(self, param, child):
         for i in range(self.childCount()):
             item = self.child(i)
-            if item.param is child:
+            if isinstance(item, ParameterItem) and item.param is child:
+                self._disconnectParameterSubtree(item)
                 self.takeChild(i)
                 break
                 
