@@ -1,6 +1,7 @@
 import warnings
 
 import numpy as np
+import pytest
 
 import pyqtgraph as pg
 from pyqtgraph.Qt import QtGui
@@ -253,3 +254,20 @@ def test_dataBounds_curve_and_scatter():
     assert item.dataBounds(0)[1] == 10
 
     w.close()
+
+
+@pytest.mark.parametrize(
+    ("method", "expected_edges", "expected_values"),
+    [
+        ("subsample", [0, 3, 5], [4, 3]),
+        ("mean", [0, 3, 5], [8 / 3, 4.5]),
+        ("peak", [0, 1.5, 3, 4, 5], [4, 1, 6, 3]),
+    ],
+)
+def test_downsample_centered_histogram(method, expected_edges, expected_values):
+    item = pg.PlotDataItem(np.arange(6), np.array([4, 1, 3, 3, 6]), stepMode="center")
+    item.setDownsampling(3, method=method)
+    x, y = item.getData()
+    np.testing.assert_allclose(x, expected_edges)
+    np.testing.assert_allclose(y, expected_values)
+    assert len(x) == len(y) + 1
