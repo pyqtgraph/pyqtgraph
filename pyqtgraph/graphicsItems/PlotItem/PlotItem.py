@@ -1491,7 +1491,9 @@ class PlotItem(GraphicsWidget):
             ``None``.
         **kwargs
             Additional keyword arguments are passed to
-            :meth:`~pyqtgraph.LabelItem.setText`.
+            :meth:`~pyqtgraph.LabelItem.setText`. Set ``constrainWidth=False`` to
+            let the title resize with its plot. Text wider than the title area
+            is clipped.
         """
         if title is None:
             self.titleLabel.setVisible(False)
