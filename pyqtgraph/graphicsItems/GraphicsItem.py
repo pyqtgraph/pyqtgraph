@@ -526,7 +526,9 @@ class GraphicsItem:
             self._exportOpts = False
     
     def getContextMenus(self, event):
-        return [self.getMenu()] if hasattr(self, "getMenu") else []
+        # getMenu() may return None (e.g. ImageItem when it isn't removable)
+        menu = self.getMenu() if hasattr(self, "getMenu") else None
+        return [] if menu is None else [menu]
 
     def generateSvg(
             self,

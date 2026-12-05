@@ -218,6 +218,27 @@ def test_mouseClickEvent():
     )
 
 
+def test_removable_roi_context_menu_with_image_parent():
+    # ImageItem.getMenu() returns None when the image isn't removable; that
+    # must not break the context menu of a child ROI (#2756)
+    view = pg.GraphicsView()
+    vb = pg.ViewBox()
+    view.setCentralItem(vb)
+    img = pg.ImageItem(np.ones((10, 10)))
+    vb.addItem(img)
+    roi = pg.RectROI((1, 1), (5, 5), removable=True)
+    roi.setParentItem(img)
+
+    class Event:
+        acceptedItem = roi
+
+    menu = roi.scene().addParentContextMenus(roi, roi.getMenu(), Event())
+    actions = menu.actions()
+    assert roi.menu.remAct in actions
+    # the parent view box menu is still added below the ROI entry
+    assert vb.menu.viewAll in actions
+
+
 def test_mouseDragEventSnap():
     pg.setConfigOptions(antialias=False)
     plt = pg.GraphicsView()
