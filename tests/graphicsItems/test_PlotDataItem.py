@@ -271,3 +271,19 @@ def test_downsample_centered_histogram(method, expected_edges, expected_values):
     np.testing.assert_allclose(x, expected_edges)
     np.testing.assert_allclose(y, expected_values)
     assert len(x) == len(y) + 1
+
+
+
+@pytest.mark.parametrize("downsample", [1, 2])
+def test_clip_centered_histogram(downsample):
+    window = pg.PlotWidget()
+    item = pg.PlotDataItem(np.arange(30), np.arange(29), stepMode="center", symbol="o")
+    window.addItem(item)
+    window.setXRange(8, 16, padding=0)
+    item.setClipToView(True)
+    item.setDownsampling(downsample, method="mean")
+    x, y = item.getData()
+    assert len(x) == len(y) + 1
+    assert 0 < x[0] <= 8
+    assert 16 <= x[-1] < 29
+    window.close()
