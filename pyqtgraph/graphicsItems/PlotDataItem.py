@@ -1429,6 +1429,12 @@ class PlotDataItem(GraphicsObject):
         """
         Get the numpy array representation of the data provided to PlotDataItem.
 
+        NumPy inputs can share memory with these arrays, while inputs such as
+        lists are converted to new arrays. In-place changes to shared data do
+        not invalidate the display cache. Call :meth:`setData` with updated
+        data to refresh the plot, or pass copies if the plot must be
+        independent of later changes to the input arrays.
+
         Returns
         -------
         xData : np.ndarray or None
