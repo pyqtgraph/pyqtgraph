@@ -1159,6 +1159,8 @@ class PlotDataItem(GraphicsObject):
         """
         Clear any data displayed by this item and display new data.
 
+        See :meth:`getOriginalDataset` for memory sharing and data updates.
+
         Parameters
         ----------
         *args
