@@ -1,6 +1,6 @@
 import warnings
 
-from .. import icons
+from .. import functions as fn, icons
 from ..Qt import QtCore, QtGui, QtWidgets
 
 translate = QtCore.QCoreApplication.translate
@@ -163,19 +163,41 @@ class ParameterItem(QtWidgets.QTreeWidgetItem):
         self.param.registerItem(self)  ## let parameter know this item is connected to it (for debugging)
         self.depth = depth
         
-        param.sigValueChanged.connect(self.valueChanged)
-        param.sigChildAdded.connect(self.childAdded)
-        param.sigChildRemoved.connect(self.childRemoved)
-        param.sigNameChanged.connect(self.nameChanged)
-        param.sigLimitsChanged.connect(self.limitsChanged)
-        param.sigDefaultChanged.connect(self.defaultChanged)
-        param.sigOptionsChanged.connect(self.optsChanged)
-        param.sigParentChanged.connect(self.parentChanged)
-        
+        for signal, slot in self._parameterSignals():
+            signal.connect(slot)
+
         self.updateFlags()
 
         ## flag used internally during name editing
         self.ignoreNameColumnChange = False
+
+    def _parameterSignals(self):
+        return (
+            (self.param.sigValueChanged, self.valueChanged),
+            (self.param.sigChildAdded, self.childAdded),
+            (self.param.sigChildRemoved, self.childRemoved),
+            (self.param.sigNameChanged, self.nameChanged),
+            (self.param.sigLimitsChanged, self.limitsChanged),
+            (self.param.sigDefaultChanged, self.defaultChanged),
+            (self.param.sigOptionsChanged, self.optsChanged),
+            (self.param.sigParentChanged, self.parentChanged),
+        )
+
+    @staticmethod
+    def _disconnectParameterSubtree(root):
+        items = [root]
+        while items:
+            item = items.pop()
+            items.extend(item.child(i) for i in range(item.childCount()))
+            if isinstance(item, ParameterItem):
+                item._disconnectParameter()
+
+    def _disconnectParameter(self):
+        if self not in self.param.items:
+            return
+        del self.param.items[self]
+        for signal, slot in self._parameterSignals():
+            fn.disconnect(signal, slot)
 
     def updateFlags(self):
         ## called when Parameter opts changed
@@ -235,7 +257,8 @@ class ParameterItem(QtWidgets.QTreeWidgetItem):
     def childRemoved(self, param, child):
         for i in range(self.childCount()):
             item = self.child(i)
-            if item.param is child:
+            if isinstance(item, ParameterItem) and item.param is child:
+                self._disconnectParameterSubtree(item)
                 self.takeChild(i)
                 break
                 

@@ -14,7 +14,7 @@ from pyqtgraph.parametertree import (
 )
 from pyqtgraph.parametertree.Parameter import PARAM_TYPES, coalesceTreeChanges
 from pyqtgraph.parametertree.parameterTypes import GroupParameter as GP
-from pyqtgraph.Qt import QtGui
+from pyqtgraph.Qt import QtCore, QtGui
 
 pg.mkQApp()
 
@@ -957,3 +957,42 @@ def test_setValue_blockSignal_callable_is_deprecated_but_still_works():
     p.setValue(2.0)
     assert blocked_received == [2.0]
     assert other_received == [1.0, 2.0]
+
+
+def test_clear_and_reuse_parameter(qtbot):
+    tree = ParameterTree()
+    qtbot.addWidget(tree)
+    tree.show()
+    param = Parameter.create(
+        name="root", children=[{"name": "label", "type": "str", "value": "old"}]
+    )
+    tree.setParameters(param)
+    old_item = tree.topLevelItem(0).child(0)
+    tree.setParameters(param)
+    QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+    with qtbot.captureExceptions() as errors:
+        param.child("label").setValue("new")
+    assert not errors
+    assert old_item not in param.child("label").items
+    assert tree.topLevelItem(0).child(0).widget.text() == "new"
+
+
+def test_remove_and_reuse_parameter_subtree(qtbot):
+    tree = ParameterTree()
+    qtbot.addWidget(tree)
+    root = Parameter.create(
+        name="root",
+        children=[{"name": "group", "children": [{"name": "label", "type": "str"}]}],
+    )
+    tree.setParameters(root, showTop=False)
+    child = root.child("group")
+    label = child.child("label")
+    old_item = tree.topLevelItem(0).child(0).child(0)
+    root.removeChild(child)
+    root.addChild(child)
+    QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+    with qtbot.captureExceptions() as errors:
+        label.setValue("new")
+    assert not errors
+    assert old_item not in label.items
+    assert tree.topLevelItem(0).child(0).child(0).widget.text() == "new"
