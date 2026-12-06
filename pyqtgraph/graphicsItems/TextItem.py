@@ -9,7 +9,11 @@ __all__ = ['TextItem']
 
 class TextItem(GraphicsObject):
     """
-    GraphicsItem displaying unscaled text (the text will always appear normal even inside a scaled ViewBox). 
+    GraphicsItem displaying unscaled text (the text will always appear normal even inside a scaled ViewBox).
+
+    Use the inherited ``setPos(x, y)`` method to place the item in its parent's
+    coordinates. The ``anchor`` argument only selects the point of the text box
+    that is aligned with that position; it does not set the item's position.
     """
     def __init__(self, text='', color=(200,200,200), html=None, anchor=(0,0),
                  border=None, fill=None, angle=0, rotateAxis=None, ensureInBounds=False):
