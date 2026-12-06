@@ -1,6 +1,7 @@
 import warnings
 
 import numpy as np
+import pytest
 
 import pyqtgraph as pg
 from pyqtgraph.Qt import QtGui
@@ -253,3 +254,22 @@ def test_dataBounds_curve_and_scatter():
     assert item.dataBounds(0)[1] == 10
 
     w.close()
+
+@pytest.mark.parametrize('clip_in_plot_widget', [False, True])
+def test_clip_to_view_before_adding_to_plot_widget(monkeypatch, clip_in_plot_widget):
+    errors = []
+    monkeypatch.setattr("sys.excepthook", lambda _, exc, __: errors.append(exc))
+    widget = pg.PlotWidget()
+    widget.getPlotItem().setClipToView(clip_in_plot_widget)
+    x = np.arange(20)
+    item = pg.PlotDataItem(x=x, y=x, clipToView=True)
+    widget.addItem(item)
+    widget.show()
+    pg.mkQApp().processEvents()
+    assert not errors
+    np.testing.assert_array_equal(item.getData()[0], x)
+
+    widget.setXRange(8, 12, padding=0)
+    displayed_x = np.arange(7, 13) if clip_in_plot_widget else x
+    np.testing.assert_array_equal(item.getData()[0], displayed_x)
+    widget.close()

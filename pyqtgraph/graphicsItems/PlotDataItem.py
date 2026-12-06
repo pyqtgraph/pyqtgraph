@@ -1556,7 +1556,8 @@ class PlotDataItem(GraphicsObject):
 
         connect = self.opts['connect'] if isinstance(self.opts['connect'], np.ndarray) else None
         if self.opts['clipToView']:
-            if view is None or view.autoRangeEnabled()[0]:
+            is_view_box = hasattr(view, 'implements') and view.implements('ViewBox')
+            if not is_view_box or view.autoRangeEnabled()[0]:
                 pass  # no ViewBox to clip to, or view will autoscale to data range.
             else:
                 # clip-to-view always presumes that x-values are in increasing order
