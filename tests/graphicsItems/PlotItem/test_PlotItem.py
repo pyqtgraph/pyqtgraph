@@ -141,3 +141,38 @@ def test_plotitem_menu_initialize():
     assert viewbox is not None
     assert viewbox.menu is None
     assert viewbox.menuEnabled() is False
+
+
+def test_plot_title_can_fit_equal_columns():
+    from pyqtgraph.Qt import QtWidgets
+
+    widget = pg.GraphicsLayoutWidget()
+    widget.resize(900, 240)
+    left, right = widget.addPlot(), widget.addPlot()
+    short = "Short title"
+    long = "Longer titles normally take more space " * 2
+    try:
+        left.setTitle(short)
+        right.setTitle(long)
+        widget.show()
+        app.processEvents()
+        assert left.size().width() != pytest.approx(right.size().width())
+
+        left.setTitle(short, constrainWidth=False)
+        right.setTitle(long, constrainWidth=False)
+        widths = []
+        for window_width in (900, 700, 1000):
+            widget.resize(window_width, 240)
+            app.processEvents()
+            assert left.size().width() == pytest.approx(right.size().width())
+            widths.append(left.size().width())
+        assert widths[1] < widths[0] < widths[2]
+        clipping = QtWidgets.QGraphicsItem.GraphicsItemFlag.ItemClipsChildrenToShape
+        assert right.titleLabel.flags() & clipping
+
+        right.setTitle(long, constrainWidth=True)
+        app.processEvents()
+        assert left.size().width() != pytest.approx(right.size().width())
+        assert not right.titleLabel.flags() & clipping
+    finally:
+        widget.close()

@@ -44,11 +44,19 @@ class LabelItem(GraphicsWidgetAnchor, GraphicsWidget):
         bold                 (bool)
         italic               (bool)
         ==================== ==============================
+
+        Set ``constrainWidth=False`` to keep the text width out of the label's
+        layout size hints and clip text to its assigned area.
         """
         self.text = text
         opts = self.opts
         for k in args:
             opts[k] = args[k]
+        if 'constrainWidth' in args:
+            self.setFlag(
+                QtWidgets.QGraphicsItem.GraphicsItemFlag.ItemClipsChildrenToShape,
+                not opts['constrainWidth'],
+            )
         
         optlist = []
         
@@ -117,12 +125,13 @@ class LabelItem(GraphicsWidgetAnchor, GraphicsWidget):
         
     def updateMin(self):
         bounds = self.itemRect()
-        self.setMinimumWidth(bounds.width())
+        width = bounds.width() if self.opts.get('constrainWidth', True) else 0
+        self.setMinimumWidth(width)
         self.setMinimumHeight(bounds.height())
         
         self._sizeHint = {
-            QtCore.Qt.SizeHint.MinimumSize: (bounds.width(), bounds.height()),
-            QtCore.Qt.SizeHint.PreferredSize: (bounds.width(), bounds.height()),
+            QtCore.Qt.SizeHint.MinimumSize: (width, bounds.height()),
+            QtCore.Qt.SizeHint.PreferredSize: (width, bounds.height()),
             QtCore.Qt.SizeHint.MaximumSize: (-1, -1),  #bounds.width()*2, bounds.height()*2),
             QtCore.Qt.SizeHint.MinimumDescent: (0, 0)  ##?? what is this?
         }
