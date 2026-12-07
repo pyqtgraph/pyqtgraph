@@ -1554,6 +1554,7 @@ class PlotDataItem(GraphicsObject):
             self._adsLastValue = ds
             # downsampling is expensive; delay until after clipping.
 
+        centered_steps = self.opts.get('stepMode') == 'center'
         connect = self.opts['connect'] if isinstance(self.opts['connect'], np.ndarray) else None
         if self.opts['clipToView']:
             if view is None or view.autoRangeEnabled()[0]:
@@ -1578,13 +1579,38 @@ class PlotDataItem(GraphicsObject):
                     x1 = bisect.bisect_left(x, view_range.right()) + ds
                     # x1 = np.clip(x1, 0, len(x))
                     x1 = fn.clip_scalar(x1, x0, len(x))
-                    x = x[x0:x1]
+                    x = x[x0:x1 + int(centered_steps)]
                     y = y[x0:x1]
                     if connect is not None:
                         connect = connect[x0:x1]
 
 
-        if ds > 1:
+        if ds > 1 and centered_steps and len(y):
+            starts = np.arange(0, len(y), ds)
+            edges = np.append(x[starts], x[-1])
+            method = self.opts['downsampleMethod']
+            if method == 'subsample':
+                x, y = edges, y[starts]
+                if connect is not None:
+                    connect = connect[starts]
+            elif method == 'mean':
+                widths = np.diff(np.append(starts, len(y)))
+                x = edges
+                y = np.add.reduceat(y, starts, dtype=np.result_type(y, float)) / widths
+                if connect is not None:
+                    connect = np.logical_and.reduceat(connect, starts)
+            elif method == 'peak':
+                # Keep both extrema by splitting each group into two adjacent bins.
+                x = np.empty(2 * len(starts) + 1, dtype=np.result_type(x, float))
+                x[::2] = edges
+                x[1::2] = 0.5 * edges[:-1] + 0.5 * edges[1:]
+                peaks = np.empty(2 * len(starts), dtype=y.dtype)
+                peaks[::2] = np.maximum.reduceat(y, starts)
+                peaks[1::2] = np.minimum.reduceat(y, starts)
+                y = peaks
+                if connect is not None:
+                    connect = np.repeat(np.logical_and.reduceat(connect, starts), 2)
+        elif ds > 1 and not centered_steps:
             if self.opts['downsampleMethod'] == 'subsample':
                 x = x[::ds]
                 y = y[::ds]
