@@ -1159,6 +1159,8 @@ class PlotDataItem(GraphicsObject):
         """
         Clear any data displayed by this item and display new data.
 
+        See :meth:`getOriginalDataset` for memory sharing and data updates.
+
         Parameters
         ----------
         *args
@@ -1428,6 +1430,12 @@ class PlotDataItem(GraphicsObject):
     def getOriginalDataset(self) -> tuple[None, None] | tuple[np.ndarray, np.ndarray]:
         """
         Get the numpy array representation of the data provided to PlotDataItem.
+
+        NumPy inputs can share memory with these arrays, while inputs such as
+        lists are converted to new arrays. In-place changes to shared data do
+        not invalidate the display cache. Call :meth:`setData` with updated
+        data to refresh the plot, or pass copies if the plot must be
+        independent of later changes to the input arrays.
 
         Returns
         -------
