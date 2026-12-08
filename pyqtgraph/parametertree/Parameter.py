@@ -141,7 +141,13 @@ class Parameter(QtCore.QObject):
         if typ is None:
             klass = cls
         else:
-            klass = PARAM_TYPES[opts['type']]
+            try:
+                klass = PARAM_TYPES[typ]
+            except (KeyError, TypeError) as e:
+                raise TypeError(
+                    f"Unknown parameter type {typ!r}. "
+                    f"Use 'registerParameterType' to register a type in 'PARAM_TYPES'."
+                ) from e
         return klass(**opts)
 
     def __init__(self, **opts):
@@ -242,12 +248,23 @@ class Parameter(QtCore.QObject):
 
         # Checks that the parameter class and the specified type match the values registered in 'PARAM_TYPES'
         if not self.check_type():
+            typ = self.type()
+            try:
+                expected_cls = PARAM_TYPES.get(typ)
+            except TypeError:
+                expected_cls = None
+            if expected_cls is None:
+                raise TypeError(
+                    f"Unknown parameter type {typ!r}."
+                    "\nUse the 'registerParameterType' function to register a type "
+                    "with its associated class in 'PARAM_TYPES'."
+                )
             raise TypeError(
-                f"The specified type '{self.type()}' does not match the class registered in 'PARAM_TYPES'."
-                f"\nExpected class: {PARAM_TYPES.get(self.type(), 'Unknown')}, but got: {self.__class__}."
-                f"\nUse the 'registerParameterType' function to register a type with its associated class in "
-                f"'PARAM_TYPES'.")
-
+                f"The specified type {typ!r} is registered to {expected_cls}, "
+                f"which is incompatible with {self.__class__}."
+                f"\nUse Parameter.create(..., type={typ!r}) or instantiate "
+                f"{expected_cls.__name__} directly."
+            )
 
         self.addChildren(self.opts.pop('children', []))
         if 'value' in self.opts and 'default' not in self.opts:
@@ -347,21 +364,33 @@ class Parameter(QtCore.QObject):
 
     def check_type(self):
         """
-        Checks if the specified type in the parameter options is valid for the current class.
-        This method checks that:
+        Checks if the specified type in the parameter options is valid for the
+        current class. This method checks that:
 
-          - the type specified (self.opts['type']) is registered in the 'PARAM_TYPES' dictionary
-          - the class associated with the type in 'PARAM_TYPES' matches the current parameter class.
+          - if ``self.type()`` is ``None``, the type is valid
+          - otherwise, ``self.type()`` is registered in ``PARAM_TYPES``
+          - if the current class is itself registered in ``PARAM_NAMES``, it
+            matches the class registered for ``self.type()`` exactly
+          - otherwise (for unregistered subclasses), ``self`` is an instance of
+            the class registered for ``self.type()``.
 
         Returns
         -------
         bool: True if the type is valid, False otherwise.
         """
-        if self.type() and not self.__class__ == PARAM_TYPES[self.type()]:
+        typ = self.type()
+        if typ is None:
+            return True
+        try:
+            expected_cls = PARAM_TYPES.get(typ)
+        except TypeError:
             return False
-        return True
+        if expected_cls is None:
+            return False
+        if type(self) in PARAM_NAMES:
+            return type(self) is expected_cls
+        return isinstance(self, expected_cls)
 
-        
     def childPath(self, child):
         """
         Return the path of parameter names from self to child.

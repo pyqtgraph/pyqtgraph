@@ -9,11 +9,24 @@ from pyqtgraph.parametertree import (
     InteractiveFunction,
     Interactor,
     Parameter,
+    ParameterItem,
+    ParameterTree,
     RunOptions,
-    interact, ParameterTree,
+    interact,
+    registerParameterItemType,
 )
-from pyqtgraph.parametertree.Parameter import PARAM_TYPES, coalesceTreeChanges
-from pyqtgraph.parametertree.parameterTypes import GroupParameter as GP
+from pyqtgraph.parametertree.Parameter import (
+    PARAM_NAMES,
+    PARAM_TYPES,
+    _PARAM_ITEM_TYPES,
+    coalesceTreeChanges,
+)
+from pyqtgraph.parametertree.parameterTypes import (
+    ColorParameter,
+    GroupParameter as GP,
+    PenParameter,
+    SimpleParameter,
+)
 from pyqtgraph.Qt import QtGui
 
 pg.mkQApp()
@@ -957,3 +970,89 @@ def test_setValue_blockSignal_callable_is_deprecated_but_still_works():
     p.setValue(2.0)
     assert blocked_received == [2.0]
     assert other_received == [1.0, 2.0]
+
+
+def test_parameter_type_validation_direct_and_unknown():
+    with pytest.raises(TypeError, match=r"Parameter\.create"):
+        Parameter(name="x", type="int")
+    with pytest.raises(TypeError, match=r"Parameter\.create"):
+        Parameter(name="x", type="group")
+
+    with pytest.raises(TypeError, match="incompatible"):
+        GP(name="x", type="int")
+    with pytest.raises(TypeError, match="incompatible"):
+        ColorParameter(name="x", type="int")
+    with pytest.raises(TypeError, match="incompatible"):
+        PenParameter(name="x", type="group")
+
+    for bad_type in ("nonexistent_type", "", ["unhashable"]):
+        with pytest.raises(TypeError, match="Unknown parameter type"):
+            Parameter(name="x", type=bad_type)
+        with pytest.raises(TypeError, match="Unknown parameter type"):
+            Parameter.create(name="x", type=bad_type)
+
+    p = Parameter(name="x")
+    assert p.check_type() is True
+    p.opts["type"] = "nonexistent_type"
+    assert p.check_type() is False
+
+
+def test_parameter_direct_construction_when_registered_to_parameter():
+    type_name = "_test_direct_param_item"
+    had_param_type = type_name in PARAM_TYPES
+    prev_param_type = PARAM_TYPES.get(type_name)
+    had_item_type = type_name in _PARAM_ITEM_TYPES
+    prev_item_type = _PARAM_ITEM_TYPES.get(type_name)
+    had_param_name = Parameter in PARAM_NAMES
+    prev_param_name = PARAM_NAMES.get(Parameter)
+
+    try:
+        registerParameterItemType(type_name, ParameterItem, override=True)
+        p1 = Parameter(name="x", type=type_name)
+        p2 = Parameter.create(name="y", type=type_name)
+        assert type(p1) is Parameter
+        assert type(p2) is Parameter
+        assert p1.check_type() is True
+
+        with pytest.raises(TypeError, match="incompatible"):
+            Parameter(name="z", type="int")
+    finally:
+        if had_param_type:
+            PARAM_TYPES[type_name] = prev_param_type
+        else:
+            PARAM_TYPES.pop(type_name, None)
+        if had_item_type:
+            _PARAM_ITEM_TYPES[type_name] = prev_item_type
+        else:
+            _PARAM_ITEM_TYPES.pop(type_name, None)
+        if had_param_name:
+            PARAM_NAMES[Parameter] = prev_param_name
+        else:
+            PARAM_NAMES.pop(Parameter, None)
+
+
+def test_unregistered_subclass_of_registered_parameter():
+    class CustomGroup(GP):
+        pass
+
+    class CustomInt(SimpleParameter):
+        pass
+
+    g = CustomGroup(name="g", type="group")
+    i = CustomInt(name="i", type="int", value=5)
+    assert g.check_type() is True
+    assert i.check_type() is True
+
+    with pytest.raises(TypeError, match="incompatible"):
+        CustomGroup(name="bad", type="int")
+
+    g.addChild(i)
+    state = g.saveState()
+    i.setValue(9)
+    g.restoreState(state)
+    assert type(g.child("i")) is CustomInt
+    assert g["i"] == 5
+
+    recreated = Parameter.create(**state)
+    assert type(recreated) is GP
+    assert type(recreated.child("i")) is SimpleParameter
