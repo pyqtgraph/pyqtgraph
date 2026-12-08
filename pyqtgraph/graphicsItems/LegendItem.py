@@ -73,6 +73,7 @@ class LegendItem(GraphicsWidgetAnchor, GraphicsWidget):
 
         self.setLayout(self.layout_)
         self.items = []
+        self._itemNames = {}
         self.size = size
         self.offset = offset
         self.frame = frame
@@ -214,9 +215,26 @@ class LegendItem(GraphicsWidgetAnchor, GraphicsWidget):
 
         sample.sigClicked.connect(self.sigSampleClicked)
 
+        if isinstance(sample.item, PlotDataItem) and not any(
+            entry.item is sample.item for entry, _ in self.items
+        ):
+            self._itemNames[sample.item] = sample.item.name()
+            sample.item.sigPlotChanged.connect(self._plotDataChanged)
         self.items.append((sample, label))
         self._addItemToLayout(sample, label)
         self.updateSize()
+
+    def _plotDataChanged(self, item):
+        name = item.name()
+        nameChanged = name != self._itemNames[item]
+        if nameChanged:
+            self._itemNames[item] = name
+        for sample, label in self.items:
+            if sample.item is item:
+                if nameChanged and name is not None and label.text != name:
+                    label.setText(name)
+                    self.updateSize()
+                sample.update()
 
     def _addItemToLayout(self, sample, label):
         col = self.layout_.columnCount()
@@ -287,16 +305,26 @@ class LegendItem(GraphicsWidgetAnchor, GraphicsWidget):
         for sample, label in self.items:
             if sample.item is item or label.text == item:
                 self.items.remove((sample, label))  # remove from itemlist
+                if isinstance(sample.item, PlotDataItem) and not any(
+                    entry.item is sample.item for entry, _ in self.items
+                ):
+                    sample.item.sigPlotChanged.disconnect(self._plotDataChanged)
+                    del self._itemNames[sample.item]
                 self._removeItemFromLayout(sample, label)
                 self.updateSize()  # redraw box
                 return  # return after first match
 
     def clear(self):
         """Remove all items from the legend."""
+        disconnected = set()
         for sample, label in self.items:
+            if isinstance(sample.item, PlotDataItem) and sample.item not in disconnected:
+                sample.item.sigPlotChanged.disconnect(self._plotDataChanged)
+                disconnected.add(sample.item)
             self._removeItemFromLayout(sample, label)
 
         self.items = []
+        self._itemNames.clear()
         self.updateSize()
 
     def updateSize(self):

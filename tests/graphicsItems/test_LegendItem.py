@@ -101,3 +101,47 @@ def test_legend_item_basics():
 
     legend.clear()
     assert legend.items == []
+
+
+def test_plot_data_name_updates_legend_in_place():
+    legend = pg.LegendItem()
+    plot = pg.PlotDataItem([1, 2], name="Before")
+    legend.addItem(plot, "Before")
+    sample, label = legend.items[0]
+
+    plot.setData([2, 3], name="After", pen="r")
+
+    assert legend.items[0] == (sample, label)
+    assert label.text == "After"
+
+    legend.removeItem(plot)
+    plot.setData([3, 4], name="Again")
+    assert legend.items == []
+
+
+def test_duplicate_plot_entries_keep_updating_until_removed():
+    legend = pg.LegendItem()
+    plot = pg.PlotDataItem([1, 2], name="Before")
+    legend.addItem(plot, "First")
+    legend.addItem(plot, "Second")
+
+    legend.removeItem("First")
+    plot.setData([2, 3], name="After")
+    assert legend.items[0][1].text == "After"
+
+    legend.clear()
+    plot.setData([3, 4], name="Again")
+    assert legend.items == []
+
+
+def test_data_only_update_preserves_custom_legend_label():
+    legend = pg.LegendItem()
+    plot = pg.PlotDataItem([1, 2], name="Original")
+    legend.addItem(plot, "Original")
+    legend.getLabel(plot).setText("Custom")
+
+    plot.setData([2, 3])
+    assert legend.getLabel(plot).text == "Custom"
+
+    plot.setData([3, 4], name="Renamed")
+    assert legend.getLabel(plot).text == "Renamed"
