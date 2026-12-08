@@ -2093,6 +2093,14 @@ class PolyLineROI(ROI):
             pos = segment.mapToParent(ev.pos())
         elif pos is None:
             raise Exception("Either an event or a position must be given.")
+        # Free handle positions are stored relative to the ROI's size.
+        # The click position is already in ROI coordinates, so undo the scale.
+        size = Point(self.state['size'])
+        if size.x() == 0:
+            size.setX(1)
+        if size.y() == 0:
+            size.setY(1)
+        pos = Point(pos) / size
         h2 = segment.handles[1]['item']
         
         i = self.segments.index(segment)
