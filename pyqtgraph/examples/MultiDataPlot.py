@@ -36,7 +36,10 @@ values = {
 }
 
 
-def next_plot(xtype="random", ytype="random", symbol="o", symbolBrush="#f00"):
+def next_plot(
+    xtype="None (replaced by integer indices)", ytype="2D matrix",
+    symbol="o", symbolBrush="#f00",
+):
     constKwargs = locals()
     x = y = None
     if xtype == "random":
@@ -59,11 +62,11 @@ cmap = pg.colormap.get("viridis")
 widget = pg.PlotWidget()
 pltItem: pg.PlotItem = widget.plotItem
 
-xytype = dict(type="list", values=list(values))
+xytype = dict(type="list", limits=list(values))
 topParam = interact(
     next_plot,
     symbolBrush=dict(type="color"),
-    symbol=dict(type="list", values=name_list),
+    symbol=dict(type="list", limits=name_list),
     xtype=xytype,
     ytype=xytype,
 )
