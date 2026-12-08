@@ -14,6 +14,22 @@ app = pg.mkQApp()
 pg.setConfigOption("mouseRateLimit", 0)
 
 
+@pytest.mark.parametrize("size, click_pos", [
+    ([2, 2], pg.Point(10, 0)),
+    ([-2, 3], pg.Point(-10, 0)),
+    ([0, 2], pg.Point(0, 0)),
+])
+def test_polyline_segment_click_after_scaling_uses_roi_coordinates(size, click_pos):
+    roi = pg.PolyLineROI([[0, 0], [10, 0], [10, 10]])
+    roi.setSize(size)
+    segment = roi.segments[0]
+
+    roi.segmentClicked(segment, pos=click_pos)
+
+    new_handle = segment.handles[1]['item']
+    assert new_handle.mapToParent(pg.Point(0, 0)) == click_pos
+
+
 @pytest.mark.parametrize("roi, name", [
         (pg.ROI([1, 1],        [27, 28], pen='y', antialias=False), 'baseroi'),
         (pg.RectROI([1, 1],    [27, 28], pen='y', antialias=False), 'rectroi'),
