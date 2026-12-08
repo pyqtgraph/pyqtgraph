@@ -485,3 +485,36 @@ def test_json_accessible_from_package():
 def _buildParamTypes_makeAllParamTypes():
     from pyqtgraph.examples import _buildParamTypes
     return _buildParamTypes.makeAllParamTypes()
+
+
+@pytest.mark.qt_log_ignore("Registering dynamic slot")
+def test_widget_unregistered_parameter_subclasses():
+    from pyqtgraph.widgets.ColorMapWidget import ColorMapParameter
+    from pyqtgraph.widgets.DataFilterWidget import DataFilterParameter
+
+    cmap_param = ColorMapParameter()
+    tree = pt.ParameterTree()
+    tree.setParameters(cmap_param)
+    cmap_param.setFields([
+        ("a", {"mode": "range"}),
+        ("b", {"mode": "enum", "values": ["x", "y"]}),
+    ])
+    range_cmap = cmap_param.addNew("a")
+    enum_cmap = cmap_param.addNew("b")
+    assert range_cmap.type() == "colormap"
+    assert enum_cmap.type() is None
+    cmap_state = cmap_param.saveState()
+    cmap_param2 = ColorMapParameter()
+    cmap_param2.restoreState(cmap_state)
+    assert len(cmap_param2.children()) == 2
+    assert eq(cmap_param2.saveState(), cmap_state)
+
+    filter_param = DataFilterParameter()
+    filter_param.setFields([
+        ("a", {"mode": "range"}),
+        ("b", {"mode": "enum", "values": ["x", "y"]}),
+    ])
+    range_filter = filter_param.addNew("a")
+    enum_filter = filter_param.addNew("b")
+    assert range_filter.type() == "bool"
+    assert enum_filter.type() == "bool"
