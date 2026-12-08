@@ -697,8 +697,9 @@ class ImageView(QtWidgets.QWidget):
 
         # Convert extracted data into 1D plot data
         if self.axes['t'] is None:
-            # Average across y-axis of ROI
-            data = data.mean(axis=self.axes['y'])
+            # The ROI slice places both spatial axes together, in the
+            # order requested above, starting at the smaller input axis.
+            data = data.mean(axis=min(axes) + int(colmaj))
 
             # get coordinates along x axis of ROI mapped to range (0, roiwidth)
             if colmaj:
