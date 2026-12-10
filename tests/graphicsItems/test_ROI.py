@@ -218,6 +218,7 @@ def test_mouseClickEvent():
     )
 
 
+@pytest.mark.qt_log_ignore("Registering dynamic slot")
 def test_removable_roi_context_menu_with_image_parent():
     # ImageItem.getMenu() returns None when the image isn't removable; that
     # must not break the context menu of a child ROI (#2756)
