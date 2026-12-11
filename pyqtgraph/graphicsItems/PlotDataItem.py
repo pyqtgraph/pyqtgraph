@@ -1203,14 +1203,15 @@ class PlotDataItem(GraphicsObject):
                 if 'y' in data:
                     y = np.array(data['y'])
             elif dt == 'listOfDicts':
-                if 'x' in data[0]:
+                first = next(iter(data))
+                if 'x' in first:
                     x = np.array([d.get('x',None) for d in data])
-                if 'y' in data[0]:
+                if 'y' in first:
                     y = np.array([d.get('y',None) for d in data])
                 for k in [
                     'data', 'symbolSize', 'symbolPen', 'symbolBrush', 'symbolShape'
                 ]:
-                    if k in data[0]:
+                    if k in first:
                         kwargs[k] = [d.get(k) for d in data]
             else:
                 raise TypeError('Invalid data type %s' % type(data))
@@ -1856,7 +1857,6 @@ def dataType(obj) -> str:
     elif isinstance(obj, dict):
         type_ = 'dictOfLists'
     elif np.iterable(obj):
-        first = obj[0]
         if isinstance(obj, np.ndarray):
             if obj.ndim == 1:
                 type_ = 'listOfValues' if obj.dtype.names is None else 'recarray'
@@ -1866,7 +1866,7 @@ def dataType(obj) -> str:
                 raise ValueError(
                     f'array shape must be (N,) or (N,2); got {str(obj.shape)} instead'
                 )
-        elif isinstance(first, dict):
+        elif isinstance(next(iter(obj)), dict):
             type_ = 'listOfDicts'
         else:
             type_ = 'listOfValues'
