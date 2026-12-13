@@ -752,9 +752,9 @@ class ImageView(QtWidgets.QWidget):
             return [(float(nanmin(data)), float(nanmax(data)))]
         else:
             if data.size == 0:
-                return [(0, 0)] * data.shape[-1]
+                return [(0, 0)] * data.shape[cax]
             return [(float(nanmin(data.take(i, axis=cax))), 
-                     float(nanmax(data.take(i, axis=cax)))) for i in range(data.shape[-1])]
+                     float(nanmax(data.take(i, axis=cax)))) for i in range(data.shape[cax])]
 
     def normalize(self, image):
         """
