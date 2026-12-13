@@ -379,7 +379,9 @@ class ImageView(QtWidgets.QWidget):
         if self.axes['t'] is not None:
             self.ui.roiPlot.setXRange(self.tVals.min(), self.tVals.max())
             self.frameTicks.setXVals(self.tVals)
-            self.timeLine.setValue(0)
+            # Don't clamp the first frame's time to the previous image's range.
+            self.timeLine.setBounds([None, None])
+            self.timeLine.setValue(self.tVals[0])
             if len(self.tVals) > 1:
                 start = self.tVals.min()
                 stop = self.tVals.max() + abs(self.tVals[-1] - self.tVals[0]) * 0.02
@@ -864,7 +866,7 @@ class ImageView(QtWidgets.QWidget):
             ind = int(t)
         else:
             if len(xv) < 2:
-                return 0, 0.0
+                return 0, t
             inds = np.argwhere(xv <= t)
             if len(inds) < 1:
                 return 0, t
