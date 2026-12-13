@@ -45,3 +45,18 @@ def test_init_with_mode_and_imageitem():
     imgitem = pg.ImageItem(data)
     pg.ImageView(imageItem=imgitem, levelMode="rgba")
     assert(pg.image is not None)
+
+
+def test_image_levels_channel_axis(qtbot):
+    iv = pg.ImageView()
+    qtbot.addWidget(iv)
+    rgb = np.arange(6 * 8 * 3, dtype=np.uint8).reshape(6, 8, 3)
+    iv.setImage(rgb, axes={"x": 0, "y": 1, "c": 2})
+    displayed = iv.imageItem.image
+    levels = iv.quickMinMax(rgb)
+
+    channels_first = np.moveaxis(rgb, 2, 0)
+    iv.setImage(channels_first, axes={"c": 0, "x": 1, "y": 2})
+    np.testing.assert_array_equal(iv.imageItem.image, displayed)
+    assert iv.quickMinMax(channels_first) == levels
+    assert iv.quickMinMax(channels_first[:, :0, :]) == [(0, 0)] * 3
