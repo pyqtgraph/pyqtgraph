@@ -17,7 +17,7 @@ h5py==3.16.0
 # testing
 pytest==9.2.0
 pytest-qt==4.5.0
-pytest-xdist==3.8.0
+pytest-xdist==3.9.0
 pytest-xvfb==3.1.1; sys_platform == 'linux'
 
 # type checking
