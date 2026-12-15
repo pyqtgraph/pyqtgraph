@@ -596,7 +596,7 @@ class PlotCurveItem(GraphicsObject):
         profiler('emit')
 
     @staticmethod
-    def _generateStepModeData(stepMode, x, y, baseline):
+    def _generateStepModeData(stepMode, x, y):
         ## each value in the x/y arrays generates 2 points.
         if stepMode == "right":
             x2 = np.empty((len(x) + 1, 2), dtype=x.dtype)
@@ -611,28 +611,15 @@ class PlotCurveItem(GraphicsObject):
             x2[:] = x[:, np.newaxis]
         else:
             raise ValueError("Unsupported stepMode %s" % stepMode)
-        if baseline is None:
-            x = x2.reshape(x2.size)[1:-1]
-            y2 = np.empty((len(y),2), dtype=y.dtype)
-            y2[:] = y[:,np.newaxis]
-            y = y2.reshape(y2.size)
-        else:
-            # if baseline is provided, add vertical lines to left/right ends
-            x = x2.reshape(x2.size)
-            y2 = np.empty((len(y)+2,2), dtype=y.dtype)
-            y2[1:-1] = y[:,np.newaxis]
-            y = y2.reshape(y2.size)[1:-1]
-            y[[0, -1]] = baseline
+        x = x2.reshape(x2.size)[1:-1]
+        y2 = np.empty((len(y), 2), dtype=y.dtype)
+        y2[:] = y[:, np.newaxis]
+        y = y2.reshape(y2.size)
         return x, y
 
     def generatePath(self, x, y):
         if self.opts['stepMode']:
-            x, y = self._generateStepModeData(
-                self.opts['stepMode'],
-                x,
-                y,
-                baseline=self.opts['fillLevel']
-            )
+            x, y = self._generateStepModeData(self.opts['stepMode'], x, y)
 
         return fn.arrayToQPath(
             x,
@@ -701,12 +688,7 @@ class PlotCurveItem(GraphicsObject):
         if not self._lineSegmentsRendered:
             x, y = self.getData()
             if self.opts['stepMode']:
-                x, y = self._generateStepModeData(
-                    self.opts['stepMode'],
-                    x,
-                    y,
-                    baseline=self.opts['fillLevel']
-                )
+                x, y = self._generateStepModeData(self.opts['stepMode'], x, y)
 
             self._lineSegments = arraytoline.arrayToLineSegments(
                 x,
@@ -778,13 +760,7 @@ class PlotCurveItem(GraphicsObject):
 
         x, y = self.getData()
         if self.opts['stepMode']:
-            x, y = self._generateStepModeData(
-                self.opts['stepMode'],
-                x,
-                y,
-                # note that left/right vertical lines can be omitted here
-                baseline=None
-            )
+            x, y = self._generateStepModeData(self.opts['stepMode'], x, y)
 
         # Set suitable chunk size for current configuration:
         #   * Without OpenGL split in small chunks
