@@ -5,7 +5,7 @@ import numpy as np
 
 from .. import colormap
 from .. import functions as fn
-from ..Qt import QtCore, QtGui, QtWidgets
+from ..Qt import QtCore, QtGui, QtWidgets, isQObjectAlive
 from .LinearRegionItem import LinearRegionItem
 from .PlotItem import PlotItem
 from ..widgets.ColorMapMenu import ColorMapMenu
@@ -192,9 +192,18 @@ class ColorBarItem(PlotItem):
             or bottom of the plot, depending on the specified orientation.
         """
         try:
-            self.img_list = [ weakref.ref(item) for item in img ]
+            new_images = [weakref.ref(item) for item in img]
         except TypeError: # failed to iterate, make a single-item list
-            self.img_list = [ weakref.ref( img ) ]
+            new_images = [weakref.ref(img)]
+
+        for ref in self.img_list:
+            previous = ref()
+            if isinstance(previous, QtCore.QObject) and not isQObjectAlive(previous):
+                continue
+            if hasattr(previous, "sigLevelsChanged"):
+                fn.disconnect(previous.sigLevelsChanged, self._levelsChangedHandler)
+
+        self.img_list = new_images
         colormap_is_undefined = self._colorMap is None
         for img_weakref in self.img_list:
             img = img_weakref()
@@ -299,12 +308,14 @@ class ColorBarItem(PlotItem):
             if update_cmap and self._colorMap is not None:
                 img.setColorMap(self._colorMap)
 
+    @QtCore.Slot(object)
     def _levelsChangedHandler(self, levels):
         """ internal: called when child item for some reason decides to update its levels without using ColorBarItem.
                       Will update colormap for the bar based on child items new levels """
         if levels != self.values:
             self.setLevels(levels, update_items=False)
 
+    @QtCore.Slot()
     def _regionChanged(self):
         """ internal: snap adjusters back to default positions on release """
         self.lo_prv, self.hi_prv = self.values
@@ -313,6 +324,7 @@ class ColorBarItem(PlotItem):
         self.region_changed_enable = True
         self.sigLevelsChangeFinished.emit(self)
 
+    @QtCore.Slot()
     def _regionChanging(self):
         """ internal: recalculate levels based on new position of adjusters """
         if not self.region_changed_enable: return
