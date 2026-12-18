@@ -153,13 +153,13 @@ def reload(module, debug=False, lists=False, dicts=False):
                     extra = " (and %d previous versions)" % depth
                 print("  Updating function %s.%s%s" % (module.__name__, k, extra))
         elif lists and isinstance(old, list):
-            l = old.len()
+            l = len(old)
             old.extend(new)
             for i in range(l):
                 old.pop(0)
         elif dicts and isinstance(old, dict):
             old.update(new)
-            for j in old:
+            for j in list(old):
                 if j not in new:
                     del old[j]
         

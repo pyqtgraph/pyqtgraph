@@ -92,3 +92,33 @@ def test_reload(tmp_module):
     assert cfn2.__self__ is c
 
     pg.functions.disconnect(c.sig, c.fn)
+
+
+container_code = """
+some_list = {some_list!r}
+some_dict = {some_dict!r}
+"""
+
+
+@pytest.mark.usefixtures("tmp_module")
+def test_reload_lists_and_dicts(tmp_module):
+    # module-level lists and dicts are updated in place when requested
+    mod = os.path.join(tmp_module, 'reload_test_containers.py')
+    with open(mod, "w") as file_:
+        file_.write(container_code.format(
+            some_list=[1, 2, 3], some_dict={'a': 1, 'b': 2}
+        ))
+
+    import reload_test_containers
+    old_list = reload_test_containers.some_list
+    old_dict = reload_test_containers.some_dict
+
+    # the new source differs in size, so the cached bytecode is not reused
+    with open(mod, "w") as file_:
+        file_.write(container_code.format(
+            some_list=[4, 5], some_dict={'b': 20, 'c': 30}
+        ))
+    pg.reload.reload(reload_test_containers, lists=True, dicts=True)
+
+    assert old_list == [4, 5]
+    assert old_dict == {'b': 20, 'c': 30}
