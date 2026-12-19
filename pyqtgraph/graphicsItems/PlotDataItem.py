@@ -1574,8 +1574,8 @@ class PlotDataItem(GraphicsObject):
                     # x0 = np.clip(x0, 0, len(x))
                     x0 = fn.clip_scalar(x0, 0, len(x))  # workaround
 
-                    # x1 = np.searchsorted(x, view_range.right()) + ds
-                    x1 = bisect.bisect_left(x, view_range.right()) + ds
+                    # x1 = np.searchsorted(x, view_range.right(), side='right') + ds
+                    x1 = bisect.bisect_right(x, view_range.right()) + ds
                     # x1 = np.clip(x1, 0, len(x))
                     x1 = fn.clip_scalar(x1, x0, len(x))
                     x = x[x0:x1]
