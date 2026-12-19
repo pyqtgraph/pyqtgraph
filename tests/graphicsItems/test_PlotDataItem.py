@@ -206,6 +206,15 @@ def test_clipping():
         assert len(xDisp) == num
         assert len(yDisp) == num
 
+    # Keep every sample on the right edge and one neighbor on either side.
+    x = np.array([0, 1, 2, 3, 3, 3, 4, 5])
+    y = np.arange(len(x))
+    c.setData(x=x, y=y)
+    w.setXRange(2, 3, padding=0)
+    xDisp, yDisp = c.getData()
+    np.testing.assert_array_equal(xDisp, x[1:7])
+    np.testing.assert_array_equal(yDisp, y[1:7])
+
     w.close()
 
 def test_downsampling_with_connect():
