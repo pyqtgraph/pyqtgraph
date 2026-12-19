@@ -128,6 +128,13 @@ def test_malicious_value_is_not_executed(tmpdir):
     "Point(1, 2).x()",
     "datetime.datetime.now()",
     "QtCore.QProcess.execute('true')",
+    "readConfigFile('/etc/passwd')",
+    "readConfigFile('../outside.cfg')",
+    "datetime.datetime.now",
+    "array",
+    "'a' * 20000000",
+    "2 ** 100000",
+    "1 << 2000000",
 ])
 def test_disallowed_expressions_raise_parse_error(tmpdir, payload):
     """
@@ -281,3 +288,19 @@ def test_deeply_nested_expression_is_contained(tmpdir):
     for _ in range(50):
         value = value[0]
     assert value == 1
+
+
+def test_included_sibling_config_still_parses(tmpdir):
+    """
+    A config may include a sibling config by relative path; only
+    absolute paths and escapes outside its directory are rejected.
+    """
+    inner = tmpdir.join("inner.cfg")
+    with open(inner, 'w') as f:
+        f.write("value: 42\n")
+    outer = tmpdir.join("outer.cfg")
+    with open(outer, 'w') as f:
+        f.write("inner: readConfigFile('inner.cfg')\n")
+
+    config = configfile.readConfigFile(outer)
+    assert config['inner']['value'] == 42

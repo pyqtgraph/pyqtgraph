@@ -58,6 +58,35 @@ _UNARYOP_FUNCS = {
 }
 
 
+# Upper bound on the size of a value one arithmetic operation may
+# build, so a crafted config cannot exhaust memory with e.g.
+# ``'a' * 10**9`` or ``2 ** 10**9``.
+_MAX_RESULT_SIZE = 10_000_000
+
+
+def _check_binop_size(op, left, right):
+    if isinstance(op, ast.Pow):
+        if (
+            isinstance(left, int)
+            and isinstance(right, int)
+            and abs(left) > 1
+            and right > 4096
+        ):
+            raise ValueError("exponent too large")
+    elif isinstance(op, ast.Mult):
+        for seq, count in ((left, right), (right, left)):
+            if (
+                isinstance(seq, (str, bytes, list, tuple))
+                and isinstance(count, int)
+                and count > 0
+                and len(seq) * count > _MAX_RESULT_SIZE
+            ):
+                raise ValueError("repeated value too large")
+    elif isinstance(op, ast.LShift):
+        if isinstance(right, int) and right > 1_000_000:
+            raise ValueError("shift too large")
+
+
 def _eval_expression(expr, scope):
     """
     Evaluate a config file expression without running arbitrary code.
@@ -83,7 +112,13 @@ def _eval_node(node, scope):
         return node.value
     if isinstance(node, ast.Name):
         if node.id in scope:
-            return scope[node.id]
+            value = scope[node.id]
+            # A bare function name would smuggle a callable into the
+            # config; allow-listed names may only be *called* (handled
+            # by _eval_call_func) or be plain values/classes.
+            if callable(value) and not isinstance(value, type):
+                raise ValueError(f"name {node.id!r} may only be called")
+            return value
         raise ValueError(f"unknown name: {node.id!r}")
     if isinstance(node, ast.List):
         return [_eval_node(elt, scope) for elt in node.elts]
@@ -111,13 +146,24 @@ def _eval_node(node, scope):
             raise ValueError(
                 f"unsupported binary operator: {node.op.__class__.__name__}"
             )
-        return func(_eval_node(node.left, scope), _eval_node(node.right, scope))
+        left = _eval_node(node.left, scope)
+        right = _eval_node(node.right, scope)
+        _check_binop_size(node.op, left, right)
+        return func(left, right)
     if isinstance(node, ast.Attribute):
         if node.attr.startswith("_"):
             raise ValueError(
                 f"access to private attribute {node.attr!r} is not allowed"
             )
-        return getattr(_eval_node(node.value, scope), node.attr)
+        value = getattr(_eval_node(node.value, scope), node.attr)
+        # Reject bound methods / plain functions reached by attribute
+        # access (e.g. ``datetime.datetime.now`` without a call): only
+        # plain values and classes may be stored in a config.
+        if callable(value) and not isinstance(value, type):
+            raise ValueError(
+                f"access to callable attribute {node.attr!r} is not allowed"
+            )
+        return value
     if isinstance(node, ast.Call):
         func = _eval_call_func(node.func, scope)
         args = [_eval_node(arg, scope) for arg in node.args]
@@ -177,6 +223,24 @@ def writeConfigFile(data, fname):
         fd.write(s)
 
 
+def _read_included_config_file(fname):
+    """
+    ``readConfigFile`` as exposed to config expressions.
+
+    A config may include a sibling config by relative path, but a
+    crafted file must not read arbitrary paths: absolute paths and
+    ``..`` escapes outside the including file's directory are
+    rejected.
+    """
+    if not isinstance(fname, str) or os.path.isabs(fname):
+        raise ValueError(f"included config path must be relative: {fname!r}")
+    base = os.path.realpath(GLOBAL_PATH or os.getcwd())
+    target = os.path.realpath(os.path.join(base, fname))
+    if os.path.commonpath([target, base]) != base:
+        raise ValueError(f"included config escapes its directory: {fname!r}")
+    return readConfigFile(target)
+
+
 def readConfigFile(fname, **scope):
     """
     Read a config file written by writeConfigFile.
@@ -198,7 +262,7 @@ def readConfigFile(fname, **scope):
         **scope,
         **units.allUnits,
         'OrderedDict': OrderedDict,
-        'readConfigFile': readConfigFile,
+        'readConfigFile': _read_included_config_file,
         'Point': Point,
         'QtCore': QtCore,
         'ColorMap': ColorMap,
