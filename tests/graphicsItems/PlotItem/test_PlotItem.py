@@ -2,6 +2,7 @@ import numpy as np
 import pytest
 
 import pyqtgraph as pg
+from pyqtgraph.Qt import QtCore, QtGui
 
 app = pg.mkQApp()
 rng = np.random.default_rng(1001)
@@ -141,3 +142,49 @@ def test_plotitem_menu_initialize():
     assert viewbox is not None
     assert viewbox.menu is None
     assert viewbox.menuEnabled() is False
+
+
+@pytest.mark.parametrize(
+    "direction",
+    [QtCore.Qt.LayoutDirection.LeftToRight, QtCore.Qt.LayoutDirection.RightToLeft],
+    ids=["ltr", "rtl"],
+)
+def test_plot_grid_keeps_physical_axis_sides(direction):
+    previous = app.layoutDirection()
+    app.setLayoutDirection(direction)
+    widget = None
+    try:
+        widget = pg.PlotWidget()
+        widget.resize(600, 400)
+        widget.showAxis("right")
+        widget.showGrid(x=True, y=True)
+        widget.plot([0, 1], [0, 1])
+        widget.show()
+        app.processEvents()
+
+        item = widget.getPlotItem()
+        view = item.getViewBox()
+        bounds = view.sceneBoundingRect()
+        assert widget.layoutDirection() == direction
+
+        for side in ("left", "right"):
+            axis = item.getAxis(side)
+            picture = QtGui.QPicture()
+            painter = QtGui.QPainter(picture)
+            try:
+                _, ticks, _ = axis.generateDrawSpecs(painter)
+            finally:
+                painter.end()
+            assert ticks
+            for _, a, b in ticks:
+                span = sorted((axis.mapToScene(a).x(), axis.mapToScene(b).x()))
+                np.testing.assert_allclose(
+                    span, [bounds.left(), bounds.right()], rtol=0, atol=1
+                )
+
+        assert item.getAxis("left").geometry().right() <= view.geometry().left()
+        assert item.getAxis("right").geometry().left() >= view.geometry().right()
+    finally:
+        if widget is not None:
+            widget.close()
+        app.setLayoutDirection(previous)
