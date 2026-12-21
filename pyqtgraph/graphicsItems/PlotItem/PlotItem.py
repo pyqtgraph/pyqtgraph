@@ -140,6 +140,9 @@ class PlotItem(GraphicsWidget):
     ):  
         super().__init__(parent)
 
+        # AxisItem orientations refer to physical sides of the ViewBox.
+        self.setLayoutDirection(QtCore.Qt.LayoutDirection.LeftToRight)
+
         self.setSizePolicy(
             QtWidgets.QSizePolicy.Policy.Expanding,
             QtWidgets.QSizePolicy.Policy.Expanding
