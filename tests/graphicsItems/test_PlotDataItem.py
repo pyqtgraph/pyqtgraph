@@ -1,6 +1,7 @@
 import warnings
 
 import numpy as np
+import pytest
 
 import pyqtgraph as pg
 from pyqtgraph.Qt import QtGui
@@ -207,6 +208,26 @@ def test_clipping():
         assert len(yDisp) == num
 
     w.close()
+
+
+@pytest.mark.parametrize("x", [np.arange(64, 0, -1), np.r_[1:33, 32:0:-1]])
+def test_clipping_preserves_unsorted_sweeps(x):
+    w = pg.PlotWidget()
+    curve = w.plot()
+    w.setXRange(10, 20, padding=0)
+    curve.setClipToView(True)
+    y = np.arange(len(x))
+    curve.setData(x, y)
+    shown_x, shown_y = curve.getData()
+    np.testing.assert_array_equal(shown_x, x)
+    np.testing.assert_array_equal(shown_y, y)
+
+    # Replacing the sweep with sorted samples re-enables clipping.
+    curve.setData(y, y)
+    shown_x, _ = curve.getData()
+    assert 0 < len(shown_x) < len(y)
+    w.close()
+
 
 def test_downsampling_with_connect():
     # Test that down sampling and view clipping works correctly when using the connect vector
