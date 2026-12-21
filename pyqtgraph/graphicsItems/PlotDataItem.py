@@ -107,11 +107,19 @@ class PlotDataset:
         self.yAllFinite = yAllFinite
         self.connect = connect
         self._dataRect = None
+        self._xIsSorted: bool | None = None
 
         if isinstance(x, np.ndarray) and x.dtype.kind in 'iu':
             self.xAllFinite = True
         if isinstance(y, np.ndarray) and y.dtype.kind in 'iu':
             self.yAllFinite = True
+
+    @property
+    def xIsSorted(self) -> bool:
+        """Check the mapped x values once, rather than on each pan or zoom."""
+        if self._xIsSorted is None:
+            self._xIsSorted = bool(np.all(self.x[:-1] <= self.x[1:]))
+        return self._xIsSorted
 
     @property
     def containsNonfinite(self) -> bool | None:
@@ -197,6 +205,7 @@ class PlotDataset:
             else:
                 all_x_finite = True
             self.xAllFinite = all_x_finite
+            self._xIsSorted = None
 
         if logMode[1]:
             with warnings.catch_warnings():
@@ -1074,8 +1083,8 @@ class PlotDataItem(GraphicsObject):
 
         This setting can result in significant performance improvements.
 
-        The X data must be sorted in ascending order. Otherwise, the behaviour
-        is erratic.
+        Clipping is skipped if the x values decrease anywhere in the data.
+        This preserves the order of samples in descending or reversing sweeps.
 
         Parameters
         ----------
@@ -1559,8 +1568,12 @@ class PlotDataItem(GraphicsObject):
             if view is None or view.autoRangeEnabled()[0]:
                 pass  # no ViewBox to clip to, or view will autoscale to data range.
             else:
-                # clip-to-view always presumes that x-values are in increasing order
-                if view_range is not None and len(x) > 1:
+                # Binary search requires nondecreasing x values.
+                if (
+                    view_range is not None
+                    and len(x) > 1
+                    and self._datasetMapped.xIsSorted
+                ):
                     # find first in-view value (left edge) and first out-of-view value
                     # (right edge) since we want the curve to go to the edge of the
                     # screen, we need to preserve one down-sampled point on the left and
