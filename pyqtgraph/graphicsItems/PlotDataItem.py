@@ -1486,11 +1486,11 @@ class PlotDataItem(GraphicsObject):
                     x = x[1:]
                     y = y[1:]
             if self.opts['derivativeMode']:  # plot dV/dt
-                y = np.diff(self._dataset.y) / np.diff(self._dataset.x)
+                y = self._difference(self._dataset.y) / self._difference(self._dataset.x)
                 x = x[:-1]
             if self.opts['phasemapMode']:  # plot dV/dt vs V
                 x = self._dataset.y[:-1]
-                y = np.diff(self._dataset.y) / np.diff(self._dataset.x)
+                y = self._difference(self._dataset.y) / self._difference(self._dataset.x)
 
             dataset = PlotDataset(
                 x,
@@ -1828,6 +1828,13 @@ class PlotDataItem(GraphicsObject):
                 update_needed = True
         if update_needed:
             self.updateItems(styleUpdate=False)
+
+    @staticmethod
+    def _difference(values):
+        # integers and booleans would wrap around in their own type
+        if values.dtype.kind in 'biu':
+            values = values.astype(np.int64)
+        return np.diff(values)
 
     @staticmethod
     def _fourierTransform(x, y):
