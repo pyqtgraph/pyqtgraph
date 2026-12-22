@@ -253,3 +253,37 @@ def test_dataBounds_curve_and_scatter():
     assert item.dataBounds(0)[1] == 10
 
     w.close()
+
+
+class LabelIndexedSequence:
+    """Mimics a pandas Series whose index labels are not positions."""
+
+    def __init__(self, values):
+        self.values = np.asarray(values)
+
+    def __len__(self):
+        return len(self.values)
+
+    def __getitem__(self, key):
+        raise KeyError(key)
+
+    def __iter__(self):
+        return iter(self.values)
+
+    def __array__(self, dtype=None, copy=None):
+        return np.array(self.values, dtype=dtype)
+
+    @property
+    def iloc(self):
+        return self.values
+
+
+def test_label_indexed_sequences_are_read_by_position():
+    x = LabelIndexedSequence([1.0, 2.0, 3.0])
+    y = LabelIndexedSequence([4.0, 5.0, 6.0])
+
+    for args, expected_x in [((x, y), [1.0, 2.0, 3.0]), ((y,), [0, 1, 2])]:
+        item = pg.PlotDataItem(*args)
+        xData, yData = item.getData()
+        np.testing.assert_array_equal(xData, expected_x)
+        np.testing.assert_array_equal(yData, [4.0, 5.0, 6.0])
