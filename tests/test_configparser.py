@@ -86,3 +86,15 @@ def test_comment_indentation_is_ignored(tmpdir):
 
     retval = configfile.readConfigFile(tf)
     assert retval['a']['b']['c'] == 2
+
+
+def test_empty_dict_at_end_of_file(tmpdir):
+    tf = tmpdir.join("config.cfg")
+    configfile.writeConfigFile({'name': 'x', 'options': {}}, tf)
+    assert configfile.readConfigFile(tf) == {'name': 'x', 'options': {}}
+
+    with open(tf, 'w') as f:
+        f.write('options:\n')
+        f.write('\n')
+        f.write('# comment\n')
+    assert configfile.readConfigFile(tf) == {'options': {}}
