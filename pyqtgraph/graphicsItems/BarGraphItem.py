@@ -101,7 +101,7 @@ class BarGraphItem(GraphicsObject):
                     if not isinstance(pen, QtGui.QPen):
                         pen = fn.mkPen(pen)
                     pens.append(pen)
-                self._updatePenWidth(pen)
+                    self._updatePenWidth(pen)
                 self._sharedPen = None
                 self._pens = pens
 
