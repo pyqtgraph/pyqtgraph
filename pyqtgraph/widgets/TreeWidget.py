@@ -1,3 +1,5 @@
+import weakref
+
 from ..Qt import QtCore, QtWidgets
 
 __all__ = ['TreeWidget', 'TreeWidgetItem']
@@ -18,7 +20,7 @@ class TreeWidget(QtWidgets.QTreeWidget):
         
         # wrap this item so that we can propagate tree change information
         # to children.
-        self._invRootItem = InvisibleRootItem(QtWidgets.QTreeWidget.invisibleRootItem(self))
+        self._invRootItem = InvisibleRootItem(self)
         
         self.setAcceptDrops(True)
         self.setDragEnabled(True)
@@ -354,9 +356,20 @@ class TreeWidgetItem(QtWidgets.QTreeWidgetItem):
 class InvisibleRootItem(object):
     """Wrapper around a TreeWidget's invisible root item that calls
     TreeWidget.informTreeWidgetChange when child items are added/removed.
+
+    The root item is asked from the tree on each use, never kept: the tree deletes it with itself, and a reference
+    kept past that is a wrapper of freed memory (PySide6 even returns it in place of new objects made at the same
+    address).
     """
-    def __init__(self, item):
-        self._real_item = item
+    def __init__(self, tree):
+        self._tree = weakref.ref(tree)
+
+    @property
+    def _real_item(self):
+        tree = self._tree()
+        if tree is None:
+            raise RuntimeError('The TreeWidget of this invisible root item has been deleted')
+        return QtWidgets.QTreeWidget.invisibleRootItem(tree)
         
     def addChild(self, child):
         self._real_item.addChild(child)
@@ -372,7 +385,7 @@ class InvisibleRootItem(object):
         TreeWidget.informTreeWidgetChange(child)
     
     def insertChildren(self, index, childs):
-        self._real_item.addChildren(index, childs)
+        self._real_item.insertChildren(index, childs)
         for child in childs:
             TreeWidget.informTreeWidgetChange(child)
     
