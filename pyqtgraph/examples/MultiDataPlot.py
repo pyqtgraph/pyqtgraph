@@ -37,12 +37,15 @@ values = {
 
 
 def next_plot(xtype="random", ytype="random", symbol="o", symbolBrush="#f00"):
-    constKwargs = locals()
-    x = y = None
+    constKwargs = dict(symbol=symbol, symbolBrush=symbolBrush)
+    # multiDataPlot requires at least one axis to contain multiple curves.
+    multi_types = [key for key, value in values.items() if not isNoneOrScalar(value)]
     if xtype == "random":
-        xtype = random.choice(list(values))
+        xtype = random.choice(
+            multi_types if ytype != "random" and isNoneOrScalar(values[ytype]) else list(values)
+        )
     if ytype == "random":
-        ytype = random.choice(list(values))
+        ytype = random.choice(multi_types if isNoneOrScalar(values[xtype]) else list(values))
     x = values[xtype]
     y = values[ytype]
     textbox.setValue(f"x={xtype}\ny={ytype}")
@@ -59,11 +62,11 @@ cmap = pg.colormap.get("viridis")
 widget = pg.PlotWidget()
 pltItem: pg.PlotItem = widget.plotItem
 
-xytype = dict(type="list", values=list(values))
+xytype = dict(type="list", limits=["random", *values])
 topParam = interact(
     next_plot,
     symbolBrush=dict(type="color"),
-    symbol=dict(type="list", values=name_list),
+    symbol=dict(type="list", limits=name_list),
     xtype=xytype,
     ytype=xytype,
 )
