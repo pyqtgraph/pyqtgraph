@@ -372,7 +372,7 @@ class InvisibleRootItem(object):
         TreeWidget.informTreeWidgetChange(child)
     
     def insertChildren(self, index, childs):
-        self._real_item.addChildren(index, childs)
+        self._real_item.insertChildren(index, childs)
         for child in childs:
             TreeWidget.informTreeWidgetChange(child)
     
