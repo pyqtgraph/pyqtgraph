@@ -825,6 +825,14 @@ class PlotCurveItem(GraphicsObject):
             isinstance(widget, OpenGLHelpers.GraphicsViewGLWidget)
             and (not do_fill or opengl_supported_fill)
             and not self.opts['stepMode']
+            # Native OpenGL draws solid lines only. Keep the requested pen
+            # style via QPainter, including the style of the shadow pen.
+            and all(
+                pen is None or pen.style() in (
+                    QtCore.Qt.PenStyle.NoPen, QtCore.Qt.PenStyle.SolidLine
+                )
+                for pen in (self.opts['pen'], self.opts['shadowPen'])
+            )
         ):
             if self.glstate is None:
                 self.glstate = OpenGLState(widget)
