@@ -533,7 +533,7 @@ class PlotItem(GraphicsWidget):
                 return
 
         p = self.itemMeta.get(curve,{}).copy()
-        for k in p:
+        for k in list(p):
             if type(k) is tuple:
                 p['.'.join(k)] = p[k]
                 del p[k]
