@@ -5,11 +5,11 @@ The 3D graphics system in pyqtgraph is composed of a :class:`view widget <pyqtgr
 several graphics items (all subclasses of :class:`GLGraphicsItem <pyqtgraph.opengl.GLGraphicsItem.GLGraphicsItem>`) which 
 can be added to a view widget.
 
-**Note 1:** pyqtgraph.opengl is based on the deprecated OpenGL fixed-function pipeline. Although it is
-currently a functioning system, it is likely to be superceded in the future by `VisPy <http://vispy.org>`_.
+PyQtGraph provides its own OpenGL rendering widgets. You can use them without
+installing VisPy. See :ref:`how-does-it-compare-to` for a comparison of
+visualization libraries that work with Qt.
 
-**Note 2:** use of this system requires python-opengl bindings. Linux users should install the python-opengl
-packages from their distribution. Windows/OSX users can download from `<http://pyopengl.sourceforge.net>`_.
+The deprecated ``GLViewWidget.itemsAt()`` method requires PyOpenGL.
 
 Contents:
 

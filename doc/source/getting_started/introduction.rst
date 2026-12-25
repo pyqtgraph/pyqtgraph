@@ -55,26 +55,28 @@ from the list to view its source code and double-click an item to run the
 example.
 
 
-How does it compare to...
--------------------------
+.. _how-does-it-compare-to:
 
-* matplotlib: For plotting, pyqtgraph is not nearly as complete/mature as
-  matplotlib, but runs much faster. Matplotlib is more aimed toward making
-  publication-quality graphics, whereas pyqtgraph is intended for use in data
-  acquisition and analysis applications. Matplotlib is more intuitive for
-  matlab programmers; pyqtgraph is more intuitive for python/qt programmers.
-  Matplotlib (to my knowledge) does not include many of pyqtgraph's features
-  such as image interaction, volumetric rendering, parameter trees,
-  flowcharts, etc.
+Choosing a plotting library for a Qt application
+------------------------------------------------
 
-* pyqwt5: About as fast as pyqtgraph, but not quite as complete for plotting
-  functionality. Image handling in pyqtgraph is much more complete (again, no
-  ROI widgets in qwt). Also, pyqtgraph is written in pure python, so it is
-  more portable than pyqwt, which often lags behind pyqt in development (I
-  originally used pyqwt, but decided it was too much trouble to rely on it
-  as a dependency in my projects). Like matplotlib, pyqwt (to my knowledge)
-  does not include many of pyqtgraph's features such as image interaction,
-  volumetric rendering, parameter trees, flowcharts, etc.
+Consider which parts of your interface you want the library to provide.
+For example, an image viewer might need a histogram, a region of interest
+and a panel of editable settings.
 
-(My experience with these libraries is somewhat outdated; please correct me if
-I am wrong here)
+* **PyQtGraph** provides Qt widgets you can combine in a layout.
+  :class:`~pyqtgraph.ImageView` includes a histogram and controls for selecting
+  image levels. Pair it with a :class:`~pyqtgraph.parametertree.ParameterTree`
+  to edit application settings alongside the image.
+* **VisPy** provides a GPU-accelerated canvas and a scene graph for building
+  custom 2D and 3D visualizations. Its `Qt example
+  <https://vispy.org/gallery/scene/realtime_data/ex01_embedded_vispy.html>`_
+  shows how to embed the canvas and connect it to Qt controls.
+* **Matplotlib** provides a figure canvas and navigation toolbar that you can
+  `embed in a Qt application
+  <https://matplotlib.org/stable/gallery/user_interfaces/embedding_in_qt_sgskip.html>`_.
+  This can be useful if you already have plotting code that draws on
+  Matplotlib axes.
+
+For a broader comparison, see the `PyViz overviews
+<https://pyviz.org/overviews/index.html>`_.
