@@ -101,3 +101,27 @@ def test_legend_item_basics():
 
     legend.clear()
     assert legend.items == []
+
+
+def test_plot_data_item_name_updates_legend():
+    plot = pg.PlotWidget()
+    legend = plot.addLegend()
+    item = plot.plot([1, 2], name="old name")
+    label = legend.getLabel(item)
+
+    item.setData([2, 3], name="new name")
+
+    assert legend.getLabel(item) is label
+    assert label.text == "new name"
+
+    item.setData(name=None)
+    assert legend.getLabel(item) is None
+
+    item.setData(name="added name")
+    assert legend.getLabel(item).text == "added name"
+
+    plot.removeItem(item)
+    item.setData(name="removed item")
+    assert legend.getLabel(item) is None
+
+    plot.close()
