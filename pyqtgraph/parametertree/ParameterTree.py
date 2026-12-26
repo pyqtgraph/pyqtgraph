@@ -127,6 +127,15 @@ class ParameterTree(TreeWidget):
                     return item
         return None
 
+    if QtCore.QLibraryInfo.version() < QtCore.QVersionNumber(6, 10, 1):
+        def scrollContentsBy(self, dx, dy):
+            super().scrollContentsBy(dx, dy)
+            # QTBUG-138381: scrolling a proxy leaves the cell widgets in place.
+            # Check the flag set by QGraphicsProxyWidget without creating a
+            # Python wrapper for the proxy, which can affect its lifetime.
+            if self.window().testAttribute(QtCore.Qt.WidgetAttribute.WA_DontShowOnScreen):
+                self.updateEditorGeometries()
+
     def contextMenuEvent(self, ev):
         item = self.currentItem()
         if hasattr(item, 'contextMenuEvent'):

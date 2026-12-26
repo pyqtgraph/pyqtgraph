@@ -18,6 +18,36 @@ def _getWidget(param):
     return list(param.items.keys())[0].widget
 
 
+@pytest.mark.parametrize("embedded", [False, True])
+def test_parameter_widget_scroll(qtbot, embedded):
+    tree = pt.ParameterTree(showHeader=False)
+    root = pt.Parameter.create(name="root", type="group", children=[
+        dict(name=f"p{i}", type="int", value=i) for i in range(12)
+    ])
+    tree.setParameters(root, showTop=False)
+    tree.header().setMinimumSectionSize(150)
+    tree.resize(240, 120)
+    if embedded:
+        view = pg.GraphicsView()
+        view.scene().addWidget(tree)
+    else:
+        view = tree
+    qtbot.addWidget(view)
+    view.show()
+    app.processEvents()
+
+    item = tree.topLevelItem(0).child(1)
+    index = tree.indexFromItem(item, 1)
+    widget = tree.itemWidget(item, 1)
+    for offset in (0, 10, 0):
+        for bar in (tree.horizontalScrollBar(), tree.verticalScrollBar()):
+            bar.setValue(offset)
+            assert bar.value() == offset
+        app.processEvents()
+        pos = widget.mapTo(tree.viewport(), QtCore.QPoint())
+        assert pos == tree.visualRect(index).topLeft()
+
+
 def test_typeless_param():
     p = pt.Parameter.create(name='test', type=None, value=set())
     p.setValue(range(4))
