@@ -652,9 +652,26 @@ class PlotItem(GraphicsWidget):
             if self.ctrl.averageGroup.isChecked() and 'skipAverage' not in kwargs:
                 self.addAvgCurve(item)
 
+            item.sigPlotChanged.connect(self._plotDataItemChanged)
+
         # conditionally add item to the legend
         if name is not None and hasattr(self, 'legend') and self.legend is not None:
             self.legend.addItem(item, name=name)            
+
+    @QtCore.Slot(object)
+    def _plotDataItemChanged(self, item):
+        if self.legend is None:
+            return
+
+        name = item.name()
+        label = self.legend.getLabel(item)
+        if name is None:
+            if label is not None:
+                self.legend.removeItem(item)
+        elif label is None:
+            self.legend.addItem(item, name=name)
+        else:
+            label.setText(name)
 
     def listDataItems(self):
         """
@@ -712,6 +729,9 @@ class PlotItem(GraphicsWidget):
         self.items.remove(item)
         if item in self.dataItems:
             self.dataItems.remove(item)
+
+        if isinstance(item, PlotDataItem):
+            item.sigPlotChanged.disconnect(self._plotDataItemChanged)
 
         self.vb.removeItem(item)
 
