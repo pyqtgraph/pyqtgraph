@@ -1,11 +1,38 @@
 import re
 
 import numpy as np
+import pytest
+
 import pyqtgraph as pg
 from pyqtgraph.exporters import SVGExporter
-from pyqtgraph.Qt import QtWidgets
+from pyqtgraph.Qt import QtGui, QtSvg, QtWidgets
 
 app = pg.mkQApp()
+
+
+@pytest.mark.parametrize("parent_opacity, opacity", [(1, 0.5), (0.5, 0.5), (1, 0), (1, 1)])
+def test_image_opacity(parent_opacity, opacity):
+    view = pg.GraphicsView()
+    view.resize(100, 100)
+    view.setBackground("k")
+    group = pg.ItemGroup()
+    group.setOpacity(parent_opacity)
+    view.scene().addItem(group)
+    image = pg.ImageItem(np.full((100, 100), 255, dtype=np.uint8), levels=(0, 255))
+    image.setParentItem(group)
+    image.setOpacity(opacity)
+
+    svg = SVGExporter(view.scene()).export(toBytes=True)
+    view.close()
+
+    result = QtGui.QImage(100, 100, QtGui.QImage.Format.Format_ARGB32)
+    result.fill(pg.mkColor("k"))
+    painter = QtGui.QPainter(result)
+    QtSvg.QSvgRenderer(svg).render(painter)
+    painter.end()
+    expected = 255 * parent_opacity * opacity
+    assert result.pixelColor(50, 50).red() == pytest.approx(expected, abs=1)
+
 
 def test_plotscene(tmpdir):
     pg.setConfigOption('foreground', (0,0,0))

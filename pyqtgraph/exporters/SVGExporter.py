@@ -264,6 +264,7 @@ def _generateItemSvg(item, nodes=None, root=None, options=None):
             )
         try:
             p.setTransform(tr)
+            p.setOpacity(item.effectiveOpacity())
             opt = QtWidgets.QStyleOptionGraphicsItem()
             if item.flags() & QtWidgets.QGraphicsItem.GraphicsItemFlag.ItemUsesExtendedStyleOption:
                 opt.exposedRect = item.boundingRect()
