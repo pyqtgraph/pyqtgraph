@@ -108,6 +108,11 @@ class CSVExporter(Exporter):
             self.fileSaveDialog(filter=["*.csv", "*.tsv"])
             return
 
+        # start over, also after an export that failed
+        self.index_counter = itertools.count(start=0)
+        self.header.clear()
+        self.data.clear()
+
         for item in self.item.items:
             if isinstance(item, ErrorBarItem):
                 self._exportErrorBarItem(item)
@@ -129,8 +134,5 @@ class CSVExporter(Exporter):
                     for item in row
                 ]
                 writer.writerow(row_to_write)
-
-        self.header.clear()
-        self.data.clear()
 
 CSVExporter.register()

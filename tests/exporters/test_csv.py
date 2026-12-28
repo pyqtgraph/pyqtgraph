@@ -80,3 +80,20 @@ def test_CSVExporter_with_ErrorBarItem():
         assert pytest.approx(float(values[1])) == y[i]
         assert pytest.approx(float(values[2])) == bottom_error[i]
         assert pytest.approx(float(values[3])) == top_error[i]
+
+
+def test_csv_exporter_can_reuse_shared_x_exporter(tmp_path):
+    plot = pg.PlotWidget()
+    plot.plot([10, 20], [30, 40])
+    exporter = pg.exporters.CSVExporter(plot.plotItem)
+    exporter.parameters()["columnMode"] = "(x,y,y,y) for all plots"
+    first, second = tmp_path / "first.csv", tmp_path / "second.csv"
+    exporter.export(first)
+    # an export that fails must not affect the next one
+    with pytest.raises(OSError):
+        exporter.export(tmp_path / "missing" / "failed.csv")
+    exporter.export(second)
+    assert first.read_bytes() == second.read_bytes()
+    rows = list(csv.reader(second.read_text().splitlines()))
+    assert rows[0] == ["x0000", "y0000"]
+    assert [[float(value) for value in row] for row in rows[1:]] == [[10, 30], [20, 40]]
