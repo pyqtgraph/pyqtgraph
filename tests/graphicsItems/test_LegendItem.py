@@ -1,6 +1,35 @@
+import numpy as np
+import pytest
+
 import pyqtgraph as pg
+from pyqtgraph.Qt import QtGui
 
 pg.mkQApp()
+
+
+@pytest.mark.parametrize("symbols, expected", [
+    (['+', 'o'], '+'),
+    (np.array(['o', '+']), 'o'),
+    ([], None),
+    (np.array([], dtype=str), None),
+])
+def test_legend_per_point_symbols(symbols, expected):
+    def render_sample(symbol):
+        item = pg.PlotDataItem(name="series")
+        sample = pg.ItemSample(item)
+        data = np.arange(len(symbols))
+        item.setData(x=data, y=data, symbol=symbol)
+        image = QtGui.QImage(20, 20, QtGui.QImage.Format.Format_ARGB32)
+        image.fill(0)
+        painter = QtGui.QPainter(image)
+        try:
+            sample.paint(painter)
+        finally:
+            painter.end()
+        return image
+
+    assert render_sample(symbols) == render_sample(expected)
+
 
 def test_legend_item_basics():
 

@@ -1,5 +1,7 @@
 import math
 
+import numpy as np
+
 from .. import functions as fn
 from ..icons import getGraphPixmap
 from ..Point import Point
@@ -378,6 +380,9 @@ class ItemSample(GraphicsWidget):
                      QtCore.QPointF(18, 18)]))
 
         symbol = opts.get('symbol', None)
+        if isinstance(symbol, (list, np.ndarray)):
+            # Represent per-point symbols with the first point in the legend.
+            symbol = symbol[0] if len(symbol) else None
         if symbol is not None:
             if isinstance(self.item, PlotDataItem):
                 opts = self.item.scatter.opts
