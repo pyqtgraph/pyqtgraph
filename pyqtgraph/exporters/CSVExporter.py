@@ -72,6 +72,8 @@ class CSVExporter(Exporter):
         for error_direction, header_label in header_naming_map.items():
             if (error := errorBarItem.opts[error_direction]) is not None:
                 self.header.extend([f'{header_label}_{index:04}'])
+                if not np.iterable(error):
+                    error = itertools.repeat(error, len(errorBarItem.opts['x']))
                 error_data.append(error)
 
         self.data.append(tuple(error_data))
