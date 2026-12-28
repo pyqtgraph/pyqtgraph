@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 import pyqtgraph as pg
+from pyqtgraph.exporters import CSVExporter
 
 app = pg.mkQApp()
 
@@ -80,3 +81,27 @@ def test_CSVExporter_with_ErrorBarItem():
         assert pytest.approx(float(values[1])) == y[i]
         assert pytest.approx(float(values[2])) == bottom_error[i]
         assert pytest.approx(float(values[3])) == top_error[i]
+
+
+@pytest.mark.parametrize('scalar', [0.25, np.float32(0.25), np.array(0.25)])
+def test_CSVExporter_scalar_error_bars(tmp_path, scalar):
+    plt = pg.PlotWidget()
+    plt.addItem(pg.ErrorBarItem(
+        x=np.array([1, 2]), y=np.array([10, 20]),
+        left=scalar, right=np.array([0.5, 0.75]), top=scalar,
+    ))
+    # The shared scalar must not extend past the last point of the error bars.
+    plt.plot(x=[1, 2, 3], y=[4, 5, 6])
+    out = tmp_path / 'errors.csv'
+    CSVExporter(plt.plotItem).export(fileName=out)
+    with out.open(newline='') as f:
+        header, *rows = csv.reader(f)
+    assert header == [
+        'x0000_error', 'y0000_error', 'x_min_error_0000', 'x_max_error_0000',
+        'y_max_error_0000', 'x0001', 'y0001',
+    ]
+    assert [float(v) for v in rows[0]] == [1, 10, 0.25, 0.5, 0.25, 1, 4]
+    assert [float(v) for v in rows[1]] == [2, 20, 0.25, 0.75, 0.25, 2, 5]
+    assert rows[2][:5] == [''] * 5
+    assert [float(v) for v in rows[2][5:]] == [3, 6]
+    assert len(rows) == 3
