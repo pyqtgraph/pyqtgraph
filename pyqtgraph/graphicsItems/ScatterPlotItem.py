@@ -779,9 +779,9 @@ class ScatterPlotItem(GraphicsObject):
             mask = dataSet['sourceRect']['w'] == 0
             if np.any(mask):
                 invalidate = True
-                coords = self.fragmentAtlas[
-                    list(zip(*self._style(['symbol', 'size', 'pen', 'brush'], data=dataSet, idx=mask)))
-                ]
+                opts = ['symbol', 'size', 'pen', 'brush']
+                styles = self._style(opts, data=dataSet, idx=mask)
+                coords = self.fragmentAtlas[self._spotStyles(*styles)]
                 dataSet['sourceRect'][mask] = coords
 
             self._maybeRebuildAtlas()
@@ -792,6 +792,18 @@ class ScatterPlotItem(GraphicsObject):
 
         if invalidate:
             self.invalidate()
+
+    @staticmethod
+    def _spotStyles(symbols, sizes, pens, brushes):
+        # One atlas rectangle broadcasts to all points sharing the same style.
+        def identical(values):
+            first = values[0]
+            return all(value is first for value in values)
+
+        if (len(sizes) > 10 and np.all(sizes == sizes[0])
+                and identical(brushes) and identical(pens) and identical(symbols)):
+            return [(symbols[0], sizes[0], pens[0], brushes[0])]
+        return list(zip(symbols, sizes, pens, brushes))
 
     def _maybeRebuildAtlas(self, threshold=4, minlen=1000):
         n = len(self.fragmentAtlas)

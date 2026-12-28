@@ -115,3 +115,25 @@ def test_init_spots():
     assert spots[1].brush() == pg.mkBrush(None)
     assert spots[1].data() == 'zzz'
     plot.close()
+
+
+def test_shared_spot_style():
+    pg.mkQApp()
+    item = pg.ScatterPlotItem()
+    x = np.arange(32)
+    item.setData(x=x, y=x)
+    rects = item.data['sourceRect']
+    assert np.all(rects == rects[0])
+
+    # A single override at the end must still get its own atlas rectangle.
+    for option, default, other in [
+        ('symbol', 'o', 't'),
+        ('size', 8, 12),
+        ('pen', pg.mkPen('r'), pg.mkPen('b')),
+        ('brush', pg.mkBrush('r'), pg.mkBrush('b')),
+    ]:
+        values = [default] * (len(x) - 1) + [other]
+        item.setData(x=x, y=x, **{option: values})
+        rects = item.data['sourceRect']
+        assert np.all(rects[:-1] == rects[0])
+        assert rects[-1] != rects[0]
