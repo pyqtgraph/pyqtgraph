@@ -307,11 +307,14 @@ class PlotDataItem(GraphicsObject):
         symbol      ``str``, :class:`QPainterPath`,
                      
                     list of ``str`` or :class:`QPainterPath`,
+                    NumPy array of strings,
                     
                     or ``None``, default ``None``
 
-                    The symbol to use for drawing points, or a list specifying a symbol
-                    for each point. If used, ``str`` needs to be a string that
+                    Use one symbol for all points or provide one symbol per point.
+                    For a NumPy array ``y``, ``symbol=np.where(y < 0, "t", "o")`` marks
+                    negative values with triangles and the rest with circles.
+                    The legend shows the first point's symbol. Use a string that
                     :class:`~pyqtgraph.ScatterPlotItem` will recognize. ``None``
                     disables the scatter plot.
         
