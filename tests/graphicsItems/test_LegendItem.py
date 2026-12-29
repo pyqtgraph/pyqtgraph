@@ -101,3 +101,21 @@ def test_legend_item_basics():
 
     legend.clear()
     assert legend.items == []
+
+
+def test_multicolumn_legend_reflows_after_removal():
+    legend = pg.LegendItem(colCount=2)
+    plots = [pg.PlotDataItem(name=f"plot {i}") for i in range(6)]
+    for plot in plots:
+        legend.addItem(plot, plot.name())
+
+    removed = plots.pop(1)
+    legend.removeItem(removed)
+    legend.addItem(removed, removed.name())
+
+    layout = legend.layout()
+    assert layout.rowCount() == 3
+    for i, plot in enumerate([*plots, removed]):
+        row, column = divmod(i, 2)
+        assert layout.itemAt(row, 2 * column).item is plot
+        assert layout.itemAt(row, 2 * column + 1) is legend.getLabel(plot)

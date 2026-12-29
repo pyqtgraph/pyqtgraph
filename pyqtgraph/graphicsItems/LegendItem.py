@@ -247,11 +247,14 @@ class LegendItem(GraphicsWidgetAnchor, GraphicsWidget):
             self.columnCount = columnCount
 
             self.rowCount = math.ceil(len(self.items) / columnCount)
-            for i in range(self.layout_.count() - 1, -1, -1):
-                self.layout_.removeAt(i)  # clear layout
-            for sample, label in self.items:
-                self._addItemToLayout(sample, label)
+            self._rebuildLayout()
             self.updateSize()
+
+    def _rebuildLayout(self):
+        for i in range(self.layout_.count() - 1, -1, -1):
+            self.layout_.removeAt(i)
+        for sample, label in self.items:
+            self._addItemToLayout(sample, label)
 
     def getLabel(self, plotItem):
         """Return the labelItem inside the legend for a given plotItem
@@ -284,10 +287,12 @@ class LegendItem(GraphicsWidgetAnchor, GraphicsWidget):
         item            The item to remove or its name.
         ==============  ========================================================
         """
-        for sample, label in self.items:
+        for index, (sample, label) in enumerate(self.items):
             if sample.item is item or label.text == item:
-                self.items.remove((sample, label))  # remove from itemlist
+                del self.items[index]
                 self._removeItemFromLayout(sample, label)
+                if self.columnCount > 1 and index < len(self.items):
+                    self._rebuildLayout()
                 self.updateSize()  # redraw box
                 return  # return after first match
 
