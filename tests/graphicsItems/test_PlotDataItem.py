@@ -1,6 +1,7 @@
 import warnings
 
 import numpy as np
+import pytest
 
 import pyqtgraph as pg
 from pyqtgraph.Qt import QtGui
@@ -253,3 +254,23 @@ def test_dataBounds_curve_and_scatter():
     assert item.dataBounds(0)[1] == 10
 
     w.close()
+
+@pytest.mark.parametrize("values, dtype", [
+    ([3, 2, 1], np.uint8),
+    ([3, 2, 1], np.uint16),
+    ([100, -100, 100], np.int8),
+    ([True, False, True], bool),
+])
+@pytest.mark.parametrize("mode", ["setDerivativeMode", "setPhasemapMode"])
+def test_difference_modes_do_not_wrap_around(mode, values, dtype):
+    item = pg.PlotDataItem(np.arange(3), np.array(values, dtype=dtype))
+    getattr(item, mode)(True)
+    np.testing.assert_array_equal(
+        item.getData()[1], np.diff(np.array(values, dtype=float))
+    )
+
+
+def test_derivative_with_decreasing_unsigned_x():
+    item = pg.PlotDataItem(np.array([3, 2, 1], dtype=np.uint8), [1, 2, 3])
+    item.setDerivativeMode(True)
+    np.testing.assert_array_equal(item.getData()[1], [-1, -1])
