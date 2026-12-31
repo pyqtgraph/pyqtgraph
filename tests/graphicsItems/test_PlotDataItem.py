@@ -1,6 +1,7 @@
 import warnings
 
 import numpy as np
+import pytest
 
 import pyqtgraph as pg
 from pyqtgraph.Qt import QtGui
@@ -238,6 +239,29 @@ def test_downsampling_with_connect():
         assert len(xs) == len(cs)
 
     w.close()
+
+@pytest.mark.parametrize("method, expected_x, expected_y", [
+    ("subsample", [0, 2, 4, 5], [0, 2, 4]),
+    ("mean", [0, 2, 4], [0.5, 2.5]),
+    ("peak", [0, 1, 2, 3, 4], [1, 0, 3, 2]),
+])
+def test_downsampling_center_step_mode(method, expected_x, expected_y):
+    x = np.arange(6)
+    y = np.arange(5)
+    item = pg.PlotDataItem(x, y, stepMode="center")
+
+    item.setDownsampling(2, method=method)
+    xs, ys = item.getData()
+    np.testing.assert_array_equal(xs, expected_x)
+    np.testing.assert_array_equal(ys, expected_y)
+    assert len(xs) == len(ys) + 1
+    assert not item.curve.getPath().isEmpty()
+
+    item.setDownsampling(1)
+    xs, ys = item.getData()
+    np.testing.assert_array_equal(xs, x)
+    np.testing.assert_array_equal(ys, y)
+
 
 def test_dataBounds_curve_and_scatter():
     # in step mode the scatter sits at the bin centres while the curve spans
