@@ -508,7 +508,8 @@ class PlotItem(GraphicsWidget):
         for k in self.avgCurves:
             self.removeItem(self.avgCurves[k][1])
         self.avgCurves = {}
-        for c in self.curves:
+        # addAvgCurve appends the generated average to self.curves.
+        for c in self.curves[:]:
             self.addAvgCurve(c)
         self.replot()
         
@@ -545,6 +546,10 @@ class PlotItem(GraphicsWidget):
                 p[ak] = None
         key = tuple(p.items())
 
+        x, y = curve.getData()
+        if y is None or len(y) == 0:
+            return
+
         ### Create a new curve if needed
         if key not in self.avgCurves:
             plot = PlotDataItem()
@@ -558,7 +563,6 @@ class PlotItem(GraphicsWidget):
         (n, plot) = self.avgCurves[key]
 
         ### Average data together
-        (x, y) = curve.getData()
         stepMode = curve.opts['stepMode']
         if plot.yData is not None and y.shape == plot.yData.shape:
             # note that if shapes do not match, then the average resets.

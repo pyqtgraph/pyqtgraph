@@ -141,3 +141,27 @@ def test_plotitem_menu_initialize():
     assert viewbox is not None
     assert viewbox.menu is None
     assert viewbox.menuEnabled() is False
+
+
+def test_average_skips_empty_curves():
+    item = pg.PlotItem()
+    item.ctrl.averageGroup.setChecked(True)
+    empty = item.plot()
+    assert item.listDataItems() == [empty]
+
+    item.plot([1, 3])
+    item.plot()
+    item.plot([3, 5])
+    _, average = item.avgCurves[()]
+    np.testing.assert_allclose(average.getData()[1], [2, 4])
+
+
+def test_average_toggle_then_add_curve():
+    item = pg.PlotItem()
+    item.plot([1, 3])
+    item.plot([3, 5])
+    item.ctrl.averageGroup.setChecked(True)
+    item.plot([8, 10])
+
+    _, average = item.avgCurves[()]
+    np.testing.assert_allclose(average.getData()[1], [4, 6])
