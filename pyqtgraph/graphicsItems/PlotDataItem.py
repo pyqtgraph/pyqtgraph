@@ -1585,26 +1585,41 @@ class PlotDataItem(GraphicsObject):
 
 
         if ds > 1:
+            # Center steps use bin edges rather than one x-coordinate per value.
+            center_steps = self.opts['stepMode'] == 'center'
             if self.opts['downsampleMethod'] == 'subsample':
-                x = x[::ds]
+                if center_steps:
+                    x = np.concatenate((x[:-1:ds], x[-1:]))
+                else:
+                    x = x[::ds]
                 y = y[::ds]
                 if connect is not None:
                     connect = connect[::ds]
             elif self.opts['downsampleMethod'] == 'mean':
-                n = len(x) // ds
-                # start of x-values try to select a somewhat centered point
-                stx = ds // 2
-                x = x[stx:stx + n * ds:ds]
+                n = len(y) // ds
+                if center_steps:
+                    x = x[:n * ds + 1:ds]
+                else:
+                    # start of x-values try to select a somewhat centered point
+                    stx = ds // 2
+                    x = x[stx:stx + n * ds:ds]
                 y = y[:n * ds].reshape(n, ds).mean(axis=1)
                 if connect is not None:
                     connect = connect[:n*ds].reshape(n,ds).all(axis=1)
             elif self.opts['downsampleMethod'] == 'peak':
-                n = len(x) // ds
-                x1 = np.empty((n, 2))
-                # start of x-values; try to select a somewhat centered point
+                n = len(y) // ds
                 stx = ds // 2
-                x1[:] = x[stx:stx + n * ds:ds, np.newaxis]
-                x = x1.reshape(n * 2)
+                if center_steps:
+                    # Split each group into two steps at its middle bin edge.
+                    edges = np.empty(n * 2 + 1, dtype=x.dtype)
+                    edges[::2] = x[:n * ds + 1:ds]
+                    edges[1::2] = x[stx:stx + n * ds:ds]
+                    x = edges
+                else:
+                    x1 = np.empty((n, 2))
+                    # try to select a somewhat centered point
+                    x1[:] = x[stx:stx + n * ds:ds, np.newaxis]
+                    x = x1.reshape(n * 2)
                 y1 = np.empty((n, 2))
                 y2 = y[:n * ds].reshape((n, ds))
                 y1[:, 0] = y2.max(axis=1)
