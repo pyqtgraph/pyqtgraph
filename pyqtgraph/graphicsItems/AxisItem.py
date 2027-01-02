@@ -76,6 +76,7 @@ class AxisItem(GraphicsWidget):
                 "Orientation argument must be one of 'left', 'right', 'top', or 'bottom'."
             )
         self.style = {
+            'labelTextOffset': 5,  ## spacing between the axis label and axis edge
             'tickTextOffset': [5, 2],  ## (horizontal, vertical) spacing between text and axis
             'tickTextWidth': 30,  ## space reserved for tick text
             'tickTextHeight': 18,
@@ -158,6 +159,11 @@ class AxisItem(GraphicsWidget):
             ===================== ======================================================
             Property              Description
             ===================== ======================================================
+            labelTextOffset      ``int``
+                                 Distance in pixels between the axis label and the
+                                 outer edge of the axis. Positive values move the
+                                 label away from the axis; the default is 5.
+
             tickLength            ``int``
                                   The maximum length of ticks in pixels. Positive values
                                   point toward the text; negative values point away.
@@ -263,6 +269,7 @@ class AxisItem(GraphicsWidget):
             if (
                 kwd in (
                     'tickLength',
+                    'labelTextOffset',
                     'tickTextOffset',
                     'tickTextWidth',
                     'tickTextHeight'
@@ -287,6 +294,8 @@ class AxisItem(GraphicsWidget):
 
         self.picture = None
         self._adjustSize()
+        if 'labelTextOffset' in kwargs:
+            self._updateLabelPosition()
         self.update()
 
     def close(self):
@@ -394,7 +403,10 @@ class AxisItem(GraphicsWidget):
 
     def resizeEvent(self, ev=None):
         # Set the position of the label
-        nudge = 5
+        self._updateLabelPosition()
+
+    def _updateLabelPosition(self):
+        nudge = self.style['labelTextOffset']
         # self.label is set to None on close, but resize events can still occur.
         if self.label is None:
             self.picture = None
