@@ -427,6 +427,7 @@ class TargetLabel(TextItem):
         self._format = text
         self.valueChanged()
 
+    @QtCore.Slot()
     def valueChanged(self):
         x, y = self.target.pos()
         if self.property("formattableText"):
@@ -443,6 +444,11 @@ class TargetLabel(TextItem):
             )
             self.setPos(scaledOffset)
         return super().viewTransformChanged()
+
+    def hoverEvent(self, ev):
+        # Claim the drag before an overlapping ViewBox can start panning.
+        if self.target.movable and not ev.isExit():
+            ev.acceptDrags(QtCore.Qt.MouseButton.LeftButton)
 
     def mouseClickEvent(self, ev):
         return self.parentItem().mouseClickEvent(ev)
