@@ -224,3 +224,41 @@ def test_AxisItem_setLogMode_one_arg(orientation, log, expected):
     axis = pg.AxisItem(orientation)
     axis.setLogMode(log)
     assert axis.logMode == expected
+
+
+def expected_label_pos(axis, offset):
+    size = axis.size()
+    rect = axis.label.boundingRect()
+    if axis.orientation == "left":
+        return (-offset, int(size.height() / 2 + rect.width() / 2))
+    if axis.orientation == "right":
+        return (int(size.width() - rect.height() + offset),
+                int(size.height() / 2 + rect.width() / 2))
+    if axis.orientation == "top":
+        return (int(size.width() / 2 - rect.width() / 2), -offset)
+    return (int(size.width() / 2 - rect.width() / 2),
+            int(size.height() - rect.height() + offset))
+
+
+@pytest.mark.parametrize("orientation", ["left", "right", "top", "bottom"])
+@pytest.mark.parametrize("offset", [0, -3, 12])
+def test_AxisItem_labelTextOffset(orientation, offset):
+    axis = pg.AxisItem(orientation)
+    assert axis.style["labelTextOffset"] == 5
+    axis.setLabel("axis label")
+    axis.showLabel()
+    axis.resize(100, 60)
+
+    assert (axis.label.pos().x(), axis.label.pos().y()) == expected_label_pos(axis, 5)
+
+    axis.setStyle(labelTextOffset=offset)
+    assert (axis.label.pos().x(), axis.label.pos().y()) == expected_label_pos(axis, offset)
+
+    axis.resize(120, 80)
+    assert (axis.label.pos().x(), axis.label.pos().y()) == expected_label_pos(axis, offset)
+
+
+def test_AxisItem_labelTextOffset_validation():
+    axis = pg.AxisItem("bottom")
+    with pytest.raises(TypeError, match="labelTextOffset.*must be int"):
+        axis.setStyle(labelTextOffset=1.5)
